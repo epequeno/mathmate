@@ -1,8 +1,8 @@
+use crate::services::memory::{MemoryItem, SafetyMode, ScanResult, ScanResultKind};
 use rusqlite::{params, Connection};
 use std::path::PathBuf;
 #[cfg(feature = "export-types")]
 use ts_rs::TS;
-use crate::services::memory::{MemoryItem, SafetyMode, ScanResult, ScanResultKind};
 
 fn db_path() -> PathBuf {
     let mut p = dirs_next::home_dir().unwrap_or_else(|| PathBuf::from("/tmp"));

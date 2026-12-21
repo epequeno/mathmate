@@ -8,9 +8,9 @@
 //
 // See: Implementation_Phase14C_RustServiceLayer.md § C.6
 
-use std::path::PathBuf;
-use std::sync::Mutex;
 use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 #[cfg(feature = "export-types")]
 use ts_rs::TS;
 
@@ -134,7 +134,7 @@ impl ConfigService {
         }
     }
 
-#[allow(dead_code)] // private helper
+    #[allow(dead_code)] // private helper
     fn config_dir(&self) -> PathBuf {
         self.base_dir.clone()
     }
@@ -224,7 +224,7 @@ impl ConfigService {
 
 // ─── I/O helpers (private, path-aware versions) ──────────────────────
 
-fn load_models_config_at(base: &PathBuf) -> Result<AppConfigModels, AppError> {
+fn load_models_config_at(base: &Path) -> Result<AppConfigModels, AppError> {
     let path = base.join("models.json");
     if !path.exists() {
         let default = default_models_config();
@@ -236,7 +236,10 @@ fn load_models_config_at(base: &PathBuf) -> Result<AppConfigModels, AppError> {
     match serde_json::from_str(&data) {
         Ok(c) => Ok(c),
         Err(e) => {
-            eprintln!("Warning: models.json parse error ({}), falling back to defaults", e);
+            eprintln!(
+                "Warning: models.json parse error ({}), falling back to defaults",
+                e
+            );
             let default = default_models_config();
             save_models_config_at(base, &default).ok();
             Ok(default)
@@ -244,7 +247,7 @@ fn load_models_config_at(base: &PathBuf) -> Result<AppConfigModels, AppError> {
     }
 }
 
-fn save_models_config_at(base: &PathBuf, config: &AppConfigModels) -> Result<(), AppError> {
+fn save_models_config_at(base: &Path, config: &AppConfigModels) -> Result<(), AppError> {
     let path = base.join("models.json");
     let data = serde_json::to_string_pretty(config)
         .map_err(|e| AppError::internal(format!("Failed to serialize models config: {}", e)))?;
@@ -252,7 +255,7 @@ fn save_models_config_at(base: &PathBuf, config: &AppConfigModels) -> Result<(),
         .map_err(|e| AppError::internal(format!("Failed to write models config: {}", e)))
 }
 
-fn load_app_config_at(base: &PathBuf) -> Result<AppConfig, AppError> {
+fn load_app_config_at(base: &Path) -> Result<AppConfig, AppError> {
     let path = base.join("config.json");
     if !path.exists() {
         let default = default_app_config();
@@ -264,7 +267,10 @@ fn load_app_config_at(base: &PathBuf) -> Result<AppConfig, AppError> {
     match serde_json::from_str(&data) {
         Ok(c) => Ok(c),
         Err(e) => {
-            eprintln!("Warning: config.json parse error ({}), falling back to defaults", e);
+            eprintln!(
+                "Warning: config.json parse error ({}), falling back to defaults",
+                e
+            );
             let backup = path.with_extension("json.bak");
             let _ = std::fs::copy(&path, &backup);
             let default = default_app_config();
@@ -274,7 +280,7 @@ fn load_app_config_at(base: &PathBuf) -> Result<AppConfig, AppError> {
     }
 }
 
-fn save_app_config_at(base: &PathBuf, config: &AppConfig) -> Result<(), AppError> {
+fn save_app_config_at(base: &Path, config: &AppConfig) -> Result<(), AppError> {
     let path = base.join("config.json");
     let data = serde_json::to_string_pretty(config)
         .map_err(|e| AppError::internal(format!("Failed to serialize config: {}", e)))?;
@@ -399,13 +405,21 @@ mod tests {
 
         // Read back — key should be in the config
         let config = svc.get_models_config().unwrap();
-        let or = config.providers.iter().find(|p| p.name == "openrouter").unwrap();
+        let or = config
+            .providers
+            .iter()
+            .find(|p| p.name == "openrouter")
+            .unwrap();
         assert_eq!(or.stored_api_key, Some("sk-test-123".into()));
 
         // Clear it
         svc.set_provider_api_key("openrouter", None).unwrap();
         let config2 = svc.get_models_config().unwrap();
-        let or2 = config2.providers.iter().find(|p| p.name == "openrouter").unwrap();
+        let or2 = config2
+            .providers
+            .iter()
+            .find(|p| p.name == "openrouter")
+            .unwrap();
         assert_eq!(or2.stored_api_key, None);
 
         std::fs::remove_dir_all(&dir).ok();

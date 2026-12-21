@@ -9,7 +9,6 @@ use crate::services::config::{
 
 // ─── Config Loading ─────────────────────────────
 
-
 /// Get the mathmate config directory: ~/.mathmate
 pub fn config_dir() -> PathBuf {
     let home = std::env::var("HOME")

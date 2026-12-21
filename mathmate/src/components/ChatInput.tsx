@@ -8,6 +8,7 @@ import { Files } from "../lib/api";
 import { cx } from "../lib/clsx";
 import styles from "./ChatInput.module.css";
 import { isTurnActive } from "../lib/turn/phase";
+import { open } from "@tauri-apps/plugin-dialog";
 
 interface ChatInputProps {
   onToggleContextPanel?: () => void;
@@ -84,7 +85,6 @@ export default function ChatInput({ onToggleContextPanel: _onToggleContextPanel 
 
   const handleAttachImage = useCallback(async () => {
     try {
-      const { open } = await import("@tauri-apps/plugin-dialog");
       const selected = await open({
         multiple: true,
         filters: [{ name: "Images", extensions: ["png", "jpg", "jpeg", "gif", "webp"] }],

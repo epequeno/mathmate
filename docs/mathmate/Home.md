@@ -14,6 +14,9 @@ Welcome to the MathMate development vault.
 - [[Roadmap]]
 - [[Design Specification]]
 - [[Commercialization Strategy]] *(long-term)*
+- [[PiRoam_Adoption_Review]] *(proposed)* — multiplayer sessions, roles, and shared-room design from Pi Roam
+- [[AI_Education_Research_Update_2026-12]] — new research since Sep 2026: unassisted transfer, guardrails, engagement, teacher mediation
+- [[Testing_Audit_2026-12]] — test/build audit, dependency security pass, remaining gaps
 
 ## Development Logs
 - [[2026-05-19]]

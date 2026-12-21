@@ -1,7 +1,7 @@
 #![allow(dead_code)]
+use crate::services::project::{MathProject, VaultKind, VaultRef};
 use chrono::Utc;
 use std::path::PathBuf;
-use crate::services::project::{MathProject, VaultRef, VaultKind};
 
 pub fn migrate_project(project: &mut MathProject) {
     // ── v0 → v2: promote vault_path → vaults[0] ─────────────────────
@@ -36,9 +36,10 @@ pub fn migrate_project(project: &mut MathProject) {
     if project.vaults.is_empty() {
         project.active_vault_id = None;
     } else {
-        let valid = project.active_vault_id.as_deref().map_or(false, |aid| {
-            project.vaults.iter().any(|v| v.id == aid)
-        });
+        let valid = project
+            .active_vault_id
+            .as_deref()
+            .is_some_and(|aid| project.vaults.iter().any(|v| v.id == aid));
         if !valid {
             project.active_vault_id = Some(project.vaults[0].id.clone());
         }
@@ -165,7 +166,7 @@ pub fn list_archived_projects() -> Result<Vec<MathProject>, String> {
         .map_err(|e| format!("Failed to read archived projects dir: {}", e))?;
     for entry in entries.flatten() {
         let path = entry.path();
-        if path.extension().map_or(true, |e| e != "json") {
+        if path.extension().is_none_or(|e| e != "json") {
             continue;
         }
         if let Ok(data) = std::fs::read_to_string(&path) {
@@ -194,7 +195,8 @@ pub fn load_project(id: &str) -> Result<MathProject, String> {
     let mut project = if active.exists() {
         let data = std::fs::read_to_string(&active)
             .map_err(|e| format!("Failed to read project: {}", e))?;
-        serde_json::from_str::<MathProject>(&data).map_err(|e| format!("Failed to parse project: {}", e))?
+        serde_json::from_str::<MathProject>(&data)
+            .map_err(|e| format!("Failed to parse project: {}", e))?
     } else {
         let archived = archived_project_path(id);
         if archived.exists() {
@@ -233,7 +235,7 @@ pub fn list_projects() -> Result<Vec<MathProject>, String> {
         std::fs::read_dir(&dir).map_err(|e| format!("Failed to read projects dir: {}", e))?;
     for entry in entries.flatten() {
         let path = entry.path();
-        if path.extension().map_or(true, |e| e != "json") {
+        if path.extension().is_none_or(|e| e != "json") {
             continue;
         }
         if let Ok(data) = std::fs::read_to_string(&path) {

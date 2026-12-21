@@ -18,7 +18,6 @@ pub struct WrapUpResult {
     pub created_at: String,
 }
 
-
 use crate::error::AppError;
 
 pub struct WrapUpService;

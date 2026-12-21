@@ -15,11 +15,11 @@ mod services;
 // Re-export wire types for external consumers (e.g. test codegen).
 // Use `pub_use` prefix to avoid conflicting with legacy modules.
 pub mod types_export {
-    pub use crate::services::session::*;
     pub use crate::services::config::*;
     pub use crate::services::memory::*;
-    pub use crate::services::synapse::*;
     pub use crate::services::problem_bank::*;
+    pub use crate::services::session::*;
+    pub use crate::services::synapse::*;
 }
 mod session;
 mod textbook;
@@ -29,18 +29,15 @@ mod tools;
 mod vault;
 mod wrapup;
 
-use crate::services::session::{Message, Session, SessionHeader};
-use tauri::{Manager, State};
 use crate::error::AppError;
+use crate::services::session::{Message, Session, SessionHeader};
 use crate::services::AppServices;
+use tauri::{Manager, State};
 
 // ─── Config Commands ────────────────────────────
 
 #[tauri::command]
-fn get_env_var(
-    svc: State<AppServices>,
-    key: String,
-) -> Result<Option<String>, AppError> {
+fn get_env_var(svc: State<AppServices>, key: String) -> Result<Option<String>, AppError> {
     svc.config.get_env_var(&key)
 }
 
@@ -52,9 +49,7 @@ fn get_models_config(
 }
 
 #[tauri::command]
-fn get_app_config(
-    svc: State<AppServices>,
-) -> Result<crate::services::config::AppConfig, AppError> {
+fn get_app_config(svc: State<AppServices>) -> Result<crate::services::config::AppConfig, AppError> {
     svc.config.get_app_config()
 }
 
@@ -72,8 +67,7 @@ fn set_provider_api_key(
     provider_name: String,
     api_key: Option<String>,
 ) -> Result<(), AppError> {
-    svc.config
-        .set_provider_api_key(&provider_name, api_key)
+    svc.config.set_provider_api_key(&provider_name, api_key)
 }
 
 #[tauri::command]
@@ -84,10 +78,7 @@ fn get_config_path(svc: State<AppServices>) -> String {
 // ─── Session Commands ───────────────────────────
 
 #[tauri::command]
-fn load_session(
-    svc: State<AppServices>,
-    session_id: String,
-) -> Result<Session, AppError> {
+fn load_session(svc: State<AppServices>, session_id: String) -> Result<Session, AppError> {
     svc.sessions.load(&session_id)
 }
 
@@ -133,30 +124,22 @@ fn update_session_hint_outcome(
     hints_used: Option<i32>,
     solved: Option<bool>,
 ) -> Result<Session, AppError> {
-    svc.sessions.update_hint_outcome(&session_id, hints_used, solved)
+    svc.sessions
+        .update_hint_outcome(&session_id, hints_used, solved)
 }
 
 #[tauri::command]
-fn delete_session(
-    svc: State<AppServices>,
-    session_id: String,
-) -> Result<(), AppError> {
+fn delete_session(svc: State<AppServices>, session_id: String) -> Result<(), AppError> {
     svc.sessions.delete(&session_id)
 }
 
 #[tauri::command]
-fn archive_session(
-    svc: State<AppServices>,
-    session_id: String,
-) -> Result<(), AppError> {
+fn archive_session(svc: State<AppServices>, session_id: String) -> Result<(), AppError> {
     svc.sessions.archive(&session_id)
 }
 
 #[tauri::command]
-fn unarchive_session(
-    svc: State<AppServices>,
-    session_id: String,
-) -> Result<(), AppError> {
+fn unarchive_session(svc: State<AppServices>, session_id: String) -> Result<(), AppError> {
     svc.sessions.unarchive(&session_id)
 }
 
@@ -169,27 +152,19 @@ fn list_archived_sessions(
 }
 
 #[tauri::command]
-fn purge_session(
-    svc: State<AppServices>,
-    session_id: String,
-) -> Result<(), AppError> {
+fn purge_session(svc: State<AppServices>, session_id: String) -> Result<(), AppError> {
     svc.sessions.purge(&session_id)
 }
 
 // ─── Last Session Commands ──────────────────────
 
 #[tauri::command]
-fn save_last_session(
-    svc: State<AppServices>,
-    session_id: String,
-) -> Result<(), AppError> {
+fn save_last_session(svc: State<AppServices>, session_id: String) -> Result<(), AppError> {
     svc.sessions.save_last(&session_id)
 }
 
 #[tauri::command]
-fn get_last_session(
-    svc: State<AppServices>,
-) -> Result<Option<String>, AppError> {
+fn get_last_session(svc: State<AppServices>) -> Result<Option<String>, AppError> {
     svc.sessions.get_last()
 }
 
@@ -198,10 +173,7 @@ fn get_last_session(
 /// Read a file that was explicitly chosen by the user via a native OS dialog.
 /// Skips path-scope checks — the OS file picker is the permission gate.
 #[tauri::command]
-fn read_user_selected_file(
-    svc: State<AppServices>,
-    path: String,
-) -> Result<String, AppError> {
+fn read_user_selected_file(svc: State<AppServices>, path: String) -> Result<String, AppError> {
     svc.images.read_user_selected(&path)
 }
 
@@ -219,10 +191,7 @@ fn read_file_as_base64(
     path: String,
     project_id: Option<String>,
 ) -> Result<String, AppError> {
-    let target = svc
-        .path
-        .guard(&path, project_id.as_deref(), false)
-        ?;
+    let target = svc.path.guard(&path, project_id.as_deref(), false)?;
 
     use base64::Engine;
     let data = std::fs::read(&target)?;
@@ -248,14 +217,11 @@ fn open_path(
     // Use guard_soft to get the path + containment flag without
     // rejecting paths that are outside roots (the two-step flow
     // lets the user confirm external paths).
-    let (target, inside) = svc
-        .path
-        .guard_soft(&path, project_id.as_deref(), true)
-        ?;
+    let (target, inside) = svc.path.guard_soft(&path, project_id.as_deref(), true)?;
 
     if !inside && confirmed != Some(true) {
         return Err(AppError::access_denied(
-            "Path is outside allowed roots; call with confirmed=true after user approval"
+            "Path is outside allowed roots; call with confirmed=true after user approval",
         ));
     }
 
@@ -286,26 +252,17 @@ fn update_project(
 }
 
 #[tauri::command]
-fn delete_project(
-    svc: State<AppServices>,
-    project_id: String,
-) -> Result<(), AppError> {
+fn delete_project(svc: State<AppServices>, project_id: String) -> Result<(), AppError> {
     svc.projects.delete(&project_id)
 }
 
 #[tauri::command]
-fn archive_project(
-    svc: State<AppServices>,
-    project_id: String,
-) -> Result<(), AppError> {
+fn archive_project(svc: State<AppServices>, project_id: String) -> Result<(), AppError> {
     svc.projects.archive(&project_id)
 }
 
 #[tauri::command]
-fn unarchive_project(
-    svc: State<AppServices>,
-    project_id: String,
-) -> Result<(), AppError> {
+fn unarchive_project(svc: State<AppServices>, project_id: String) -> Result<(), AppError> {
     svc.projects.unarchive(&project_id)
 }
 
@@ -404,10 +361,7 @@ fn update_project_vaults(
 }
 
 #[tauri::command]
-fn delete_project_cascade(
-    svc: State<AppServices>,
-    project_id: String,
-) -> Result<(), AppError> {
+fn delete_project_cascade(svc: State<AppServices>, project_id: String) -> Result<(), AppError> {
     svc.projects.delete_cascade(&project_id)
 }
 
@@ -426,10 +380,7 @@ fn scan_vault(
     path: String,
     project_id: Option<String>,
 ) -> Result<Vec<crate::services::vault::VaultNote>, AppError> {
-    let target = svc
-        .path
-        .guard(&path, project_id.as_deref(), false)
-        ?;
+    let target = svc.path.guard(&path, project_id.as_deref(), false)?;
     svc.vault.scan(&target.to_string_lossy())
 }
 
@@ -439,10 +390,7 @@ fn read_note(
     path: String,
     project_id: Option<String>,
 ) -> Result<String, AppError> {
-    let target = svc
-        .path
-        .guard(&path, project_id.as_deref(), true)
-        ?;
+    let target = svc.path.guard(&path, project_id.as_deref(), true)?;
     svc.vault.read_note(&target.to_string_lossy())
 }
 
@@ -464,8 +412,7 @@ fn save_image(
     mime: String,
     data_base64: String,
 ) -> Result<String, AppError> {
-    svc.images
-        .save(&session_id, &mime, &data_base64)
+    svc.images.save(&session_id, &mime, &data_base64)
 }
 
 #[tauri::command]
@@ -474,15 +421,11 @@ fn load_image(
     session_id: String,
     filename: String,
 ) -> Result<(String, String), AppError> {
-    svc.images
-        .load(&session_id, &filename)
+    svc.images.load(&session_id, &filename)
 }
 
 #[tauri::command]
-fn evict_session_images(
-    svc: State<AppServices>,
-    session_id: String,
-) -> Result<(), AppError> {
+fn evict_session_images(svc: State<AppServices>, session_id: String) -> Result<(), AppError> {
     svc.images.evict(&session_id)
 }
 
@@ -502,8 +445,7 @@ fn store_memory_with_safety(
     memory: crate::services::memory::MemoryItem,
     mode: crate::services::memory::SafetyMode,
 ) -> Result<crate::services::memory::ScanResult, AppError> {
-    svc.memory
-        .store_with_safety(&memory, &mode)
+    svc.memory.store_with_safety(&memory, &mode)
 }
 
 #[tauri::command]
@@ -516,29 +458,18 @@ fn query_memories(
 }
 
 #[tauri::command]
-fn forget_memory(
-    svc: State<AppServices>,
-    memory_id: String,
-) -> Result<(), AppError> {
+fn forget_memory(svc: State<AppServices>, memory_id: String) -> Result<(), AppError> {
     svc.memory.forget(&memory_id)
 }
 
 #[tauri::command]
-fn get_profile(
-    svc: State<AppServices>,
-    key: String,
-) -> Result<Option<String>, AppError> {
+fn get_profile(svc: State<AppServices>, key: String) -> Result<Option<String>, AppError> {
     svc.memory.get_profile(&key)
 }
 
 #[tauri::command]
-fn set_profile(
-    svc: State<AppServices>,
-    key: String,
-    value: String,
-) -> Result<(), AppError> {
-    svc.memory
-        .set_profile(&key, &value)
+fn set_profile(svc: State<AppServices>, key: String, value: String) -> Result<(), AppError> {
+    svc.memory.set_profile(&key, &value)
 }
 
 // ─── Wrap-Up Commands ───────────────────────────
@@ -574,10 +505,7 @@ fn read_textbook_metadata(
 }
 
 #[tauri::command]
-fn read_project_textbook(
-    svc: State<AppServices>,
-    project_id: String,
-) -> Result<String, AppError> {
+fn read_project_textbook(svc: State<AppServices>, project_id: String) -> Result<String, AppError> {
     use base64::Engine;
 
     let project = svc.projects.load(&project_id)?;
@@ -586,10 +514,7 @@ fn read_project_textbook(
         .textbook_path
         .ok_or_else(|| AppError::not_found("No textbook set for this project"))?;
 
-    let target = svc
-        .path
-        .guard(&path, Some(&project_id), false)
-        ?;
+    let target = svc.path.guard(&path, Some(&project_id), false)?;
 
     let is_pdf = target
         .extension()
@@ -602,7 +527,9 @@ fn read_project_textbook(
 
     let metadata = std::fs::metadata(&target)?;
     if metadata.len() > 150_000_000 {
-        return Err(AppError::internal("Textbook PDF is too large (over 150 MB)"));
+        return Err(AppError::internal(
+            "Textbook PDF is too large (over 150 MB)",
+        ));
     }
 
     let data = std::fs::read(&target)?;
@@ -628,8 +555,12 @@ fn import_pdf_toc(
     selected_indices: Vec<usize>,
     textbook_title: Option<String>,
 ) -> Result<crate::services::textbook::ImportResult, AppError> {
-    svc.textbook
-        .import_pdf_toc(&pdf_path, &vault_path, &selected_indices, textbook_title.as_deref())
+    svc.textbook.import_pdf_toc(
+        &pdf_path,
+        &vault_path,
+        &selected_indices,
+        textbook_title.as_deref(),
+    )
 }
 
 // ─── Free Textbook Catalog Commands ────────────
@@ -655,17 +586,13 @@ fn download_free_textbook(
     catalog_id: String,
     project_id: Option<String>,
 ) -> Result<crate::services::textbook::DownloadResult, AppError> {
-    let result = svc.textbook
-        .download_free_textbook(&catalog_id)
-        ?;
+    let result = svc.textbook.download_free_textbook(&catalog_id)?;
 
     // If a project_id was provided, update the project's textbook path
     if let Some(pid) = project_id {
         let mut project = svc.projects.load(&pid)?;
         project.textbook_path = Some(result.local_path.clone());
-        svc.projects
-            .update(&project)
-            ?;
+        svc.projects.update(&project)?;
     }
 
     Ok(result)
@@ -695,10 +622,7 @@ fn get_textbook_index_status(
 }
 
 #[tauri::command]
-fn derive_textbook_id(
-    svc: State<AppServices>,
-    pdf_path: String,
-) -> Result<String, AppError> {
+fn derive_textbook_id(svc: State<AppServices>, pdf_path: String) -> Result<String, AppError> {
     Ok(svc.textbook.derive_textbook_id(&pdf_path))
 }
 
@@ -714,9 +638,7 @@ fn get_book_stream_info(
 // ─── Tool Commands ──────────────────────────────
 
 #[tauri::command]
-fn get_tool_definitions(
-    svc: State<AppServices>,
-) -> Result<Vec<tools::ToolDefinition>, AppError> {
+fn get_tool_definitions(svc: State<AppServices>) -> Result<Vec<tools::ToolDefinition>, AppError> {
     svc.synapse.get_tool_definitions()
 }
 
@@ -755,17 +677,12 @@ fn synapse_call(
 // ─── Synapse MCP Commands ───────────────────────
 
 #[tauri::command]
-fn start_synapse_mcp(
-    svc: State<AppServices>,
-    vault_path: String,
-) -> Result<(), AppError> {
+fn start_synapse_mcp(svc: State<AppServices>, vault_path: String) -> Result<(), AppError> {
     svc.synapse.start(&vault_path)
 }
 
 #[tauri::command]
-fn stop_synapse_mcp(
-    svc: State<AppServices>,
-) -> Result<(), AppError> {
+fn stop_synapse_mcp(svc: State<AppServices>) -> Result<(), AppError> {
     svc.synapse.stop()
 }
 
@@ -777,9 +694,7 @@ fn synapse_mcp_status(
 }
 
 #[tauri::command]
-fn check_synapse_available(
-    svc: State<AppServices>,
-) -> bool {
+fn check_synapse_available(svc: State<AppServices>) -> bool {
     svc.synapse.is_available()
 }
 
@@ -794,9 +709,7 @@ fn fetch_models(
 }
 
 #[tauri::command]
-fn get_cached_models(
-    svc: State<AppServices>,
-) -> Result<Option<models::ModelCatalog>, AppError> {
+fn get_cached_models(svc: State<AppServices>) -> Result<Option<models::ModelCatalog>, AppError> {
     Ok(svc.model_catalog.get_cached())
 }
 
@@ -842,6 +755,7 @@ fn list_problem_attempts(
     svc.problem_bank.list_attempts(problem_id.as_deref())
 }
 
+#[allow(clippy::too_many_arguments)]
 #[tauri::command]
 fn save_problem_attempt_note(
     svc: State<AppServices>,
@@ -875,9 +789,7 @@ fn save_problem_attempt_note(
 }
 
 #[tauri::command]
-fn get_attempt_stats(
-    svc: State<AppServices>,
-) -> Result<problem_bank::AttemptStats, AppError> {
+fn get_attempt_stats(svc: State<AppServices>) -> Result<problem_bank::AttemptStats, AppError> {
     svc.problem_bank.get_attempt_stats()
 }
 

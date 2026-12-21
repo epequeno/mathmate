@@ -3,6 +3,7 @@ import { FolderOpen, Sparkles, CheckCircle2, AlertCircle } from "lucide-react";
 import { Field, inputStyle, iconBtnStyle, clearBtnStyle } from "./Shared";
 import { Vault as VaultApi } from "../../lib/api";
 import VaultSwitcher from "./VaultSwitcher";
+import { open } from "@tauri-apps/plugin-dialog";
 
 interface VaultSettingsTabProps {
   name: string;
@@ -25,7 +26,6 @@ export function VaultSettingsTab({
 }: VaultSettingsTabProps) {
   const pickFolderPath = async (setter: (v: string) => void) => {
     try {
-      const { open } = await import("@tauri-apps/plugin-dialog");
       const selected = await open({ multiple: false, directory: true });
       if (selected) setter(selected as string);
     } catch {

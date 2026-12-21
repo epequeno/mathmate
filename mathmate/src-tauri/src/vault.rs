@@ -1,7 +1,6 @@
 #![allow(dead_code)]
-use std::path::PathBuf;
 use crate::services::vault::VaultNote;
-
+use std::path::PathBuf;
 
 /// Scan a directory recursively for markdown files.
 /// Skips hidden directories.
@@ -29,7 +28,7 @@ pub fn scan_vault(path: &str) -> Result<Vec<VaultNote>, String> {
         .filter_map(|e| e.ok())
     {
         let file_path = entry.path();
-        if file_path.extension().map_or(true, |e| e != "md") {
+        if file_path.extension().is_none_or(|e| e != "md") {
             continue;
         }
         if !entry.file_type().is_file() {
@@ -82,9 +81,9 @@ fn extract_frontmatter(content: &str) -> (String, Vec<String>) {
     let mut tags = Vec::new();
 
     // Try frontmatter first
-    if content.starts_with("---") {
-        if let Some(end) = content[3..].find("---") {
-            let fm = &content[3..3 + end];
+    if let Some(rest) = content.strip_prefix("---") {
+        if let Some(end) = rest.find("---") {
+            let fm = &rest[..end];
             for line in fm.lines() {
                 let trimmed = line.trim();
                 if let Some(val) = trimmed.strip_prefix("title:") {

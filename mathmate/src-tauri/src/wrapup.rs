@@ -3,10 +3,8 @@ use chrono::{DateTime, Utc};
 use sha2::{Digest, Sha256};
 use std::path::PathBuf;
 
-use crate::{audit, pathscope, session};
 use crate::services::wrapup::WrapUpResult;
-
-
+use crate::{audit, pathscope, session};
 
 /// Banner prefix for all auto-generated study logs.
 const AUTO_GENERATED_BANNER: &str =

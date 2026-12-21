@@ -65,7 +65,10 @@ impl ImageService {
     pub fn load(&self, session_id: &str, filename: &str) -> Result<(String, String), AppError> {
         let path = self.images_dir(session_id).join(filename);
         if !path.exists() {
-            return Err(AppError::not_found(format!("Image not found: {}", filename)));
+            return Err(AppError::not_found(format!(
+                "Image not found: {}",
+                filename
+            )));
         }
         let bytes = std::fs::read(&path)
             .map_err(|e| AppError::internal(format!("Failed to read image: {}", e)))?;
@@ -158,7 +161,7 @@ impl ImageService {
                 });
             }
         }
-        entries.sort_by(|a, b| b.modified_at.cmp(&a.modified_at));
+        entries.sort_by_key(|e| std::cmp::Reverse(e.modified_at));
         entries.truncate(limit);
         Ok(entries)
     }

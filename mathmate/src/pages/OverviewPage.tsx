@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useProjectStore } from "../stores/projectStore";
 import { useChatStore } from "../stores/chatStore";
 import type { SessionHeader } from "../lib/types";
-import { Sessions } from "../lib/api";
+import { Sessions, ProblemBank } from "../lib/api";
 import { useNavigate } from "react-router-dom";
 import { cx } from "../lib/clsx";
 import styles from "./OverviewPage.module.css";
@@ -376,7 +376,6 @@ function CompetitionPrepCard() {
     let cancelled = false;
     const fetch = async () => {
       try {
-        const { ProblemBank } = await import("../lib/api/problemBank");
         const s = await ProblemBank.getStats();
         if (!cancelled) setStats(s);
       } catch {

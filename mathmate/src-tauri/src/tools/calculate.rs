@@ -25,7 +25,7 @@ pub fn definition() -> ToolDefinition {
 
 /// Execute the `calculate` tool.
 ///
-/// Uses `meval` for safe numeric evaluation. No symbolic CAS, no code execution.
+/// Uses the internal safe numeric evaluator. No symbolic CAS, no code execution.
 /// Returns `{ "value": number }` on success or `{ "error": string }` on failure.
 pub fn execute(args: &serde_json::Value) -> Result<serde_json::Value, String> {
     let expression = args["expression"]
@@ -44,9 +44,10 @@ pub fn execute(args: &serde_json::Value) -> Result<serde_json::Value, String> {
         ));
     }
 
-    // Evaluate using meval — safe numeric-only evaluation
-    let result: f64 =
-        meval::eval_str(expression).map_err(|e| format!("Evaluation error: {}", e))?;
+    // Evaluate using the internal safe numeric-only parser
+    let result: f64 = super::math_expr::Expr::parse(expression)
+        .and_then(|expr| expr.eval(None))
+        .map_err(|e| format!("Evaluation error: {}", e))?;
 
     // Check for non-finite results
     if !result.is_finite() {

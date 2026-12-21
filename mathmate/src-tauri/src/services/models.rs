@@ -15,7 +15,7 @@ impl ModelCatalogService {
     }
 
     pub fn fetch(&self, force_refresh: bool) -> Result<ModelCatalog, AppError> {
-        crate::models::fetch_models(force_refresh).map_err(|e| AppError::internal(e))
+        crate::models::fetch_models(force_refresh).map_err(AppError::internal)
     }
 
     pub fn get_cached(&self) -> Option<ModelCatalog> {

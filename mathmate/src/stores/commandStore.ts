@@ -1,5 +1,7 @@
 /// Slash command registry — mirrors `SlashCommandRegistry.swift`
 
+import { useCritiqueStore } from "./critiqueStore";
+
 export interface CommandResult {
   text?: string;
   segment?: import("../lib/types").MessageSegment;
@@ -81,9 +83,7 @@ const builtins: SlashCommand[] = [
     usage: "/critique [problem statement]",
     handler: (args) => {
       // Open proof critique panel — handled by critiqueStore integration
-      import("../stores/critiqueStore").then(({ useCritiqueStore }) => {
-        useCritiqueStore.getState().openCritiquePanel(args.trim() || "", "");
-      });
+      useCritiqueStore.getState().openCritiquePanel(args.trim() || "", "");
       return args.trim()
         ? "Opening proof critique with problem context..."
         : "Opening proof critique panel...";

@@ -57,9 +57,9 @@ export default function VaultPage() {
     createNote,
     deleteNote,
     loadBacklinks,
-    checkSynapseStatus,
     runHealthCheck,
   } = useVaultStore();
+  const checkSynapseStatus = useProjectStore((s) => s.checkSynapseStatus);
 
   const currentProject = useProjectStore((s) => s.currentProject);
   const startSynapse = useProjectStore((s) => s.startSynapse);

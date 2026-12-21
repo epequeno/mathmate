@@ -62,7 +62,15 @@ mod tests {
     fn test_day_of_week_is_valid() {
         let result = execute().unwrap();
         let dow = result["day_of_week"].as_str().unwrap();
-        let valid = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+        let valid = [
+            "Monday",
+            "Tuesday",
+            "Wednesday",
+            "Thursday",
+            "Friday",
+            "Saturday",
+            "Sunday",
+        ];
         assert!(valid.contains(&dow), "Invalid day of week: {}", dow);
     }
 

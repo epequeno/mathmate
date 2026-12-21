@@ -194,19 +194,12 @@ pub fn download_textbook(catalog_id: &str) -> Result<DownloadResult, String> {
         .ok_or_else(|| format!("Textbook '{catalog_id}' has no PDF download URL"))?;
 
     let lib_dir = textbook_library_dir()?;
-    let extension = if pdf_url.ends_with(".pdf") {
-        "pdf"
-    } else {
-        "pdf" // default
-    };
-    let local_path = lib_dir.join(format!("{catalog_id}.{extension}"));
+    let local_path = lib_dir.join(format!("{catalog_id}.pdf"));
     let local_path_str = local_path.to_string_lossy().to_string();
 
     // Skip download if file already exists
     if local_path.exists() {
-        let file_size = std::fs::metadata(&local_path)
-            .map(|m| m.len())
-            .unwrap_or(0);
+        let file_size = std::fs::metadata(&local_path).map(|m| m.len()).unwrap_or(0);
         return Ok(DownloadResult {
             catalog_id: catalog_id.into(),
             title: entry.title.clone(),
@@ -216,8 +209,8 @@ pub fn download_textbook(catalog_id: &str) -> Result<DownloadResult, String> {
     }
 
     // Download with reqwest (blocking)
-    let response = reqwest::blocking::get(pdf_url)
-        .map_err(|e| format!("Failed to download textbook: {e}"))?;
+    let response =
+        reqwest::blocking::get(pdf_url).map_err(|e| format!("Failed to download textbook: {e}"))?;
 
     let status = response.status();
     if !status.is_success() {
@@ -268,10 +261,7 @@ pub fn validate_catalog() -> Result<(), Vec<String>> {
             && entry.download_urls.epub.is_none()
             && entry.download_urls.html.is_none()
         {
-            errors.push(format!(
-                "Entry '{}' has no download URLs at all",
-                entry.id
-            ));
+            errors.push(format!("Entry '{}' has no download URLs at all", entry.id));
         }
         if get_license_info(&entry.license).is_err() {
             errors.push(format!(
@@ -297,8 +287,15 @@ mod tests {
     #[test]
     fn test_catalog_loads() {
         let entries = load_catalog().expect("Catalog should load");
-        assert!(!entries.is_empty(), "Catalog should have at least one entry");
-        assert!(entries.len() >= 20, "Expected at least 20 entries, got {}", entries.len());
+        assert!(
+            !entries.is_empty(),
+            "Catalog should have at least one entry"
+        );
+        assert!(
+            entries.len() >= 20,
+            "Expected at least 20 entries, got {}",
+            entries.len()
+        );
     }
 
     #[test]
@@ -307,16 +304,38 @@ mod tests {
     }
 
     #[test]
-    fn test_known_entries_have_pdfs() {
+    fn test_entries_have_download_url() {
         let entries = load_catalog().expect("Catalog should load");
-        let no_pdf: Vec<&TextbookCatalogEntry> = entries
+        let no_urls: Vec<&TextbookCatalogEntry> = entries
             .iter()
-            .filter(|e| e.download_urls.pdf.is_none())
+            .filter(|e| {
+                e.download_urls.pdf.is_none()
+                    && e.download_urls.epub.is_none()
+                    && e.download_urls.html.is_none()
+            })
             .collect();
         assert!(
-            no_pdf.is_empty(),
-            "All entries should have a PDF URL. Missing: {:?}",
-            no_pdf.iter().map(|e| e.id.as_str()).collect::<Vec<_>>()
+            no_urls.is_empty(),
+            "All entries should have at least one download URL (pdf/epub/html). Missing: {:?}",
+            no_urls.iter().map(|e| e.id.as_str()).collect::<Vec<_>>()
+        );
+    }
+
+    #[test]
+    fn test_html_only_entry_reports_no_pdf() {
+        let entries = load_catalog().expect("Catalog should load");
+        let html_only = entries
+            .iter()
+            .find(|e| e.download_urls.pdf.is_none() && e.download_urls.html.is_some());
+        let Some(entry) = html_only else {
+            return;
+        };
+        let err =
+            download_textbook(&entry.id).expect_err("HTML-only entry must not download as PDF");
+        assert!(
+            err.contains("no PDF download URL"),
+            "Unexpected error for {}: {err}",
+            entry.id
         );
     }
 
@@ -328,7 +347,11 @@ mod tests {
             subjects.insert(&entry.subject);
         }
         // We should have at least 4 distinct subjects
-        assert!(subjects.len() >= 4, "Expected 4+ subjects, got {}", subjects.len());
+        assert!(
+            subjects.len() >= 4,
+            "Expected 4+ subjects, got {}",
+            subjects.len()
+        );
     }
 
     #[test]

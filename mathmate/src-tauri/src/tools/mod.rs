@@ -2,6 +2,7 @@
 pub mod calculate;
 pub mod current_date;
 pub mod graph;
+pub mod math_expr;
 pub mod textbook_search;
 pub mod vault_list;
 pub mod vault_read;
@@ -78,7 +79,11 @@ pub fn get_tool_definitions() -> Vec<ToolDefinition> {
 ///
 /// Dispatches to the appropriate executor based on tool_name.
 /// Returns a structured error for unknown tools.
-pub fn execute_tool(call: &ToolCall, vault_path: Option<&str>, project_id: Option<&str>) -> ToolResult {
+pub fn execute_tool(
+    call: &ToolCall,
+    vault_path: Option<&str>,
+    project_id: Option<&str>,
+) -> ToolResult {
     let result = match call.tool_name.as_str() {
         "calculate" => calculate::execute(&call.arguments),
         "get_current_date" => current_date::execute(),

@@ -20,6 +20,7 @@ import { useCritiqueStore } from "../stores/critiqueStore";
 import ProofCritiquePanel from "../components/chat/ProofCritiquePanel";
 import { renderMarkdown } from "../lib/renderMarkdown";
 import { sanitize } from "../lib/sanitize";
+import { generateHintLadder } from "../lib/hintLadder";
 import type {
   CompProblem,
   ProblemFilter,
@@ -209,7 +210,6 @@ export default function PracticePage() {
 
         if (!provider) throw new Error("No API provider configured");
 
-        const { generateHintLadder } = await import("../lib/hintLadder");
         const result = await generateHintLadder(problemStatement, attempt, model, provider);
         const newHints = result.hints;
         setHints(newHints);

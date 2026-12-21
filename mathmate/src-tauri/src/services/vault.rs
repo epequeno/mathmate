@@ -22,7 +22,6 @@ pub struct VaultNote {
     pub size_bytes: u64,
 }
 
-
 use crate::error::AppError;
 
 pub struct VaultService;

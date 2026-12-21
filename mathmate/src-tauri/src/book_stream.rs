@@ -30,10 +30,14 @@ use axum::{
 // ─── Custom header names not in http::header ───────────────────────────
 
 const X_CONTENT_TYPE_OPTIONS: HeaderName = HeaderName::from_static("x-content-type-options");
-const ACCESS_CONTROL_ALLOW_ORIGIN: HeaderName = HeaderName::from_static("access-control-allow-origin");
-const ACCESS_CONTROL_EXPOSE_HEADERS: HeaderName = HeaderName::from_static("access-control-expose-headers");
-const ACCESS_CONTROL_ALLOW_METHODS: HeaderName = HeaderName::from_static("access-control-allow-methods");
-const ACCESS_CONTROL_ALLOW_HEADERS: HeaderName = HeaderName::from_static("access-control-allow-headers");
+const ACCESS_CONTROL_ALLOW_ORIGIN: HeaderName =
+    HeaderName::from_static("access-control-allow-origin");
+const ACCESS_CONTROL_EXPOSE_HEADERS: HeaderName =
+    HeaderName::from_static("access-control-expose-headers");
+const ACCESS_CONTROL_ALLOW_METHODS: HeaderName =
+    HeaderName::from_static("access-control-allow-methods");
+const ACCESS_CONTROL_ALLOW_HEADERS: HeaderName =
+    HeaderName::from_static("access-control-allow-headers");
 const ACCESS_CONTROL_MAX_AGE: HeaderName = HeaderName::from_static("access-control-max-age");
 use rand::Rng;
 use serde::Serialize;
@@ -231,9 +235,8 @@ impl BookStreamServer {
 
             rt.block_on(async move {
                 // Inside our own runtime, from_std works.
-                let listener =
-                    tokio::net::TcpListener::from_std(std_listener)
-                        .expect("Failed to create tokio listener");
+                let listener = tokio::net::TcpListener::from_std(std_listener)
+                    .expect("Failed to create tokio listener");
 
                 let app = Router::new()
                     .route(
@@ -305,19 +308,13 @@ fn pdf_response_headers(content_len: Option<u64>, content_range: Option<&str>) -
     let mut headers = HeaderMap::new();
     headers.insert(CONTENT_TYPE, HeaderValue::from_static("application/pdf"));
     headers.insert(ACCEPT_RANGES, HeaderValue::from_static("bytes"));
-    headers.insert(
-        ACCESS_CONTROL_ALLOW_ORIGIN,
-        HeaderValue::from_static("*"),
-    );
+    headers.insert(ACCESS_CONTROL_ALLOW_ORIGIN, HeaderValue::from_static("*"));
     headers.insert(
         ACCESS_CONTROL_EXPOSE_HEADERS,
         HeaderValue::from_static("Accept-Ranges, Content-Length, Content-Range"),
     );
     headers.insert(CACHE_CONTROL, HeaderValue::from_static("no-store"));
-    headers.insert(
-        X_CONTENT_TYPE_OPTIONS,
-        HeaderValue::from_static("nosniff"),
-    );
+    headers.insert(X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
     if let Some(len) = content_len {
         headers.insert(
             CONTENT_LENGTH,
@@ -333,10 +330,7 @@ fn pdf_response_headers(content_len: Option<u64>, content_range: Option<&str>) -
 /// Build CORS headers for OPTIONS preflight.
 fn cors_headers() -> HeaderMap {
     let mut headers = HeaderMap::new();
-    headers.insert(
-        ACCESS_CONTROL_ALLOW_ORIGIN,
-        HeaderValue::from_static("*"),
-    );
+    headers.insert(ACCESS_CONTROL_ALLOW_ORIGIN, HeaderValue::from_static("*"));
     headers.insert(
         ACCESS_CONTROL_ALLOW_METHODS,
         HeaderValue::from_static("GET, HEAD, OPTIONS"),
@@ -345,19 +339,13 @@ fn cors_headers() -> HeaderMap {
         ACCESS_CONTROL_ALLOW_HEADERS,
         HeaderValue::from_static("Range"),
     );
-    headers.insert(
-        ACCESS_CONTROL_MAX_AGE,
-        HeaderValue::from_static("600"),
-    );
+    headers.insert(ACCESS_CONTROL_MAX_AGE, HeaderValue::from_static("600"));
     headers.insert(CONTENT_LENGTH, HeaderValue::from_static("0"));
     headers
 }
 
 /// Helper: resolve a project ID to a guarded textbook path + file size.
-fn resolve_textbook(
-    state: &ServerAppState,
-    project_id: &str,
-) -> Result<(PathBuf, u64), Response> {
+fn resolve_textbook(state: &ServerAppState, project_id: &str) -> Result<(PathBuf, u64), Response> {
     // Load project
     let project = state
         .projects
@@ -373,9 +361,7 @@ fn resolve_textbook(
     let target = state
         .path
         .guard(&text_path, Some(project_id), false)
-        .map_err(|_| {
-            error_response(StatusCode::FORBIDDEN, "Textbook path access denied")
-        })?;
+        .map_err(|_| error_response(StatusCode::FORBIDDEN, "Textbook path access denied"))?;
 
     // Validate .pdf extension
     let is_pdf = target
@@ -392,11 +378,17 @@ fn resolve_textbook(
 
     // Get file metadata
     let metadata = std::fs::metadata(&target).map_err(|_| {
-        error_response(StatusCode::INTERNAL_SERVER_ERROR, "Failed to read textbook file")
+        error_response(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Failed to read textbook file",
+        )
     })?;
 
     if !metadata.is_file() {
-        return Err(error_response(StatusCode::NOT_FOUND, "Textbook path is not a file"));
+        return Err(error_response(
+            StatusCode::NOT_FOUND,
+            "Textbook path is not a file",
+        ));
     }
 
     let total = metadata.len();
@@ -407,10 +399,7 @@ fn resolve_textbook(
 /// Build an error response with a plain-text body.
 fn error_response(status: StatusCode, msg: &str) -> Response {
     let mut headers = HeaderMap::new();
-    headers.insert(
-        ACCESS_CONTROL_ALLOW_ORIGIN,
-        HeaderValue::from_static("*"),
-    );
+    headers.insert(ACCESS_CONTROL_ALLOW_ORIGIN, HeaderValue::from_static("*"));
     headers.insert(CONTENT_TYPE, HeaderValue::from_static("text/plain"));
     (status, headers, Body::from(msg.to_owned())).into_response()
 }
@@ -543,9 +532,7 @@ async fn serve_file_with_range(
 
             (StatusCode::PARTIAL_CONTENT, headers, body).into_response()
         }
-        RangeDecision::Unsatisfiable => {
-            range_not_satisfiable(total)
-        }
+        RangeDecision::Unsatisfiable => range_not_satisfiable(total),
         RangeDecision::Unsupported => {
             error_response(StatusCode::BAD_REQUEST, "Unsupported Range header format")
         }
@@ -588,7 +575,10 @@ mod tests {
     fn test_parse_range_partial() {
         assert_eq!(
             parse_range(Some("bytes=100-199"), 1000),
-            RangeDecision::Single { start: 100, end: 199 }
+            RangeDecision::Single {
+                start: 100,
+                end: 199
+            }
         );
     }
 
@@ -596,7 +586,10 @@ mod tests {
     fn test_parse_range_open_ended() {
         assert_eq!(
             parse_range(Some("bytes=500-"), 1000),
-            RangeDecision::Single { start: 500, end: 999 }
+            RangeDecision::Single {
+                start: 500,
+                end: 999
+            }
         );
     }
 
@@ -604,13 +597,19 @@ mod tests {
     fn test_parse_range_suffix() {
         assert_eq!(
             parse_range(Some("bytes=-100"), 1000),
-            RangeDecision::Single { start: 900, end: 999 }
+            RangeDecision::Single {
+                start: 900,
+                end: 999
+            }
         );
     }
 
     #[test]
     fn test_parse_range_suffix_zero() {
-        assert_eq!(parse_range(Some("bytes=-0"), 1000), RangeDecision::Unsatisfiable);
+        assert_eq!(
+            parse_range(Some("bytes=-0"), 1000),
+            RangeDecision::Unsatisfiable
+        );
     }
 
     #[test]
@@ -624,18 +623,30 @@ mod tests {
 
     #[test]
     fn test_parse_range_start_equals_total() {
-        assert_eq!(parse_range(Some("bytes=1000-"), 1000), RangeDecision::Unsatisfiable);
+        assert_eq!(
+            parse_range(Some("bytes=1000-"), 1000),
+            RangeDecision::Unsatisfiable
+        );
     }
 
     #[test]
     fn test_parse_range_start_beyond_total() {
-        assert_eq!(parse_range(Some("bytes=9999-"), 1000), RangeDecision::Unsatisfiable);
-        assert_eq!(parse_range(Some("bytes=1001-2000"), 1000), RangeDecision::Unsatisfiable);
+        assert_eq!(
+            parse_range(Some("bytes=9999-"), 1000),
+            RangeDecision::Unsatisfiable
+        );
+        assert_eq!(
+            parse_range(Some("bytes=1001-2000"), 1000),
+            RangeDecision::Unsatisfiable
+        );
     }
 
     #[test]
     fn test_parse_range_end_before_start() {
-        assert_eq!(parse_range(Some("bytes=20-10"), 1000), RangeDecision::Unsatisfiable);
+        assert_eq!(
+            parse_range(Some("bytes=20-10"), 1000),
+            RangeDecision::Unsatisfiable
+        );
     }
 
     #[test]
@@ -658,14 +669,26 @@ mod tests {
 
     #[test]
     fn test_parse_range_malformed_unit() {
-        assert_eq!(parse_range(Some("bits=0-99"), 1000), RangeDecision::Unsupported);
-        assert_eq!(parse_range(Some("bytes=abc"), 1000), RangeDecision::Unsupported);
+        assert_eq!(
+            parse_range(Some("bits=0-99"), 1000),
+            RangeDecision::Unsupported
+        );
+        assert_eq!(
+            parse_range(Some("bytes=abc"), 1000),
+            RangeDecision::Unsupported
+        );
     }
 
     #[test]
     fn test_parse_range_malformed_numbers() {
-        assert_eq!(parse_range(Some("bytes=0-abc"), 1000), RangeDecision::Unsupported);
-        assert_eq!(parse_range(Some("bytes=x-10"), 1000), RangeDecision::Unsupported);
+        assert_eq!(
+            parse_range(Some("bytes=0-abc"), 1000),
+            RangeDecision::Unsupported
+        );
+        assert_eq!(
+            parse_range(Some("bytes=x-10"), 1000),
+            RangeDecision::Unsupported
+        );
     }
 
     #[test]
@@ -679,8 +702,14 @@ mod tests {
 
     #[test]
     fn test_parse_range_empty_file() {
-        assert_eq!(parse_range(Some("bytes=0-0"), 0), RangeDecision::Unsatisfiable);
-        assert_eq!(parse_range(Some("bytes=-1"), 0), RangeDecision::Unsatisfiable);
+        assert_eq!(
+            parse_range(Some("bytes=0-0"), 0),
+            RangeDecision::Unsatisfiable
+        );
+        assert_eq!(
+            parse_range(Some("bytes=-1"), 0),
+            RangeDecision::Unsatisfiable
+        );
     }
 
     #[test]
@@ -701,7 +730,10 @@ mod tests {
         // Last byte
         assert_eq!(
             parse_range(Some("bytes=999-999"), 1000),
-            RangeDecision::Single { start: 999, end: 999 }
+            RangeDecision::Single {
+                start: 999,
+                end: 999
+            }
         );
     }
 
@@ -730,8 +762,7 @@ mod tests {
         let tmp = std::env::temp_dir().join("book_stream_test_bind");
         let _ = std::fs::create_dir_all(&tmp);
 
-        let server = BookStreamServer::start(tmp.clone())
-            .expect("Server should start");
+        let server = BookStreamServer::start(tmp.clone()).expect("Server should start");
 
         let origin = format!("http://127.0.0.1:{}", server.port);
 
@@ -741,12 +772,17 @@ mod tests {
         // OPTIONS request — should return 204 No Content
         let client = reqwest::blocking::Client::new();
         let resp = client
-            .request(reqwest::Method::OPTIONS, format!("{}/book/test-project", origin))
+            .request(
+                reqwest::Method::OPTIONS,
+                format!("{}/book/test-project", origin),
+            )
             .send()
             .expect("OPTIONS request should succeed");
         assert_eq!(resp.status(), 204, "OPTIONS should return 204");
         assert_eq!(
-            resp.headers().get("access-control-allow-origin").and_then(|v| v.to_str().ok()),
+            resp.headers()
+                .get("access-control-allow-origin")
+                .and_then(|v| v.to_str().ok()),
             Some("*"),
             "CORS header should be present"
         );
@@ -767,10 +803,17 @@ mod tests {
 
         // GET with valid token but nonexistent project — should return 404
         let resp = client
-            .get(format!("{}/book/test-project?token={}", origin, server.token))
+            .get(format!(
+                "{}/book/test-project?token={}",
+                origin, server.token
+            ))
             .send()
             .expect("GET request should succeed");
-        assert_eq!(resp.status(), 404, "GET with valid token but bad project should return 404");
+        assert_eq!(
+            resp.status(),
+            404,
+            "GET with valid token but bad project should return 404"
+        );
 
         let _ = std::fs::remove_dir_all(&tmp);
         // Server drops here — shutdown signal sent

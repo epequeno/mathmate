@@ -13,6 +13,7 @@ import SessionManagerPage from "./pages/SessionManagerPage";
 import LibraryPage from "./pages/LibraryPage";
 import { useProjectStore } from "./stores/projectStore";
 import { useConfigStore } from "./stores/configStore";
+import { useChatStore } from "./stores/chatStore";
 
 export default function App() {
   const navigate = useNavigate();
@@ -58,7 +59,6 @@ export default function App() {
           if (payload === "settings") navigate("/settings");
           if (payload === "new-session") {
             navigate("/chat");
-            const { useChatStore } = await import("./stores/chatStore");
             useChatStore.getState().newSession();
           }
         });

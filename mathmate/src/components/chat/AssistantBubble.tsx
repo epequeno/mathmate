@@ -10,6 +10,9 @@ import QuizRenderer from "../Quiz/QuizRenderer";
 import { ErrorBoundary } from "../ErrorBoundary";
 import type { VizSegment, QuizSegment } from "../../lib/interactiveSegments";
 import { generateHintLadder } from "../../lib/hintLadder";
+import { Sessions } from "../../lib/api";
+import { useChatStore } from "../../stores/chatStore";
+import { useConfigStore } from "../../stores/configStore";
 import { ProcessBlock } from "./ProcessBlock";
 import { HintLadderWidget } from "./HintLadderWidget";
 import { VaultChips } from "./VaultChips";
@@ -106,10 +109,10 @@ export function AssistantBubble({
 
   const handleGenerateHints = useCallback(
     async (problem: string, attempt: string): Promise<string[]> => {
-      const store = (await import("../../stores/chatStore")).useChatStore.getState();
+      const store = useChatStore.getState();
       const model = store.model || store.currentSession?.header.model || "";
       const providerName = store.provider || store.currentSession?.header.provider || "";
-      const configStore = (await import("../../stores/configStore")).useConfigStore.getState();
+      const configStore = useConfigStore.getState();
       const provider = configStore.providers.find((p) => p.name === providerName) ?? configStore.providers[0];
 
       if (!provider) {
@@ -125,17 +128,13 @@ export function AssistantBubble({
   const handleHintOutcome = useCallback(
     (solved: boolean, hintsUsed: number) => {
       // Save outcome to the session header via parent
-      import("../../stores/chatStore").then(({ useChatStore }) => {
-        const store = useChatStore.getState();
-        const sid = store.currentSession?.header.id;
-        if (sid) {
-          import("../../lib/api").then(({ Sessions }) => {
-            Sessions.updateHintOutcome(sid, hintsUsed, solved).catch((err: any) =>
-              console.error("Failed to save hint outcome:", err),
-            );
-          });
-        }
-      });
+      const store = useChatStore.getState();
+      const sid = store.currentSession?.header.id;
+      if (sid) {
+        Sessions.updateHintOutcome(sid, hintsUsed, solved).catch((err: unknown) =>
+          console.error("Failed to save hint outcome:", err),
+        );
+      }
     },
     [],
   );
@@ -190,10 +189,7 @@ export function AssistantBubble({
               segment={seg}
               onRequestHint={(location, issue) => {
                 // Open hint ladder / chat with the gap context
-                import("../../stores/chatStore").then(({ useChatStore }) => {
-                  const store = useChatStore.getState();
-                  store.setInputText(`Can you give me a hint about: ${location} — ${issue}`);
-                });
+                useChatStore.getState().setInputText(`Can you give me a hint about: ${location} — ${issue}`);
               }}
             />
           ))}

@@ -5,6 +5,7 @@ import { useProjectStore } from "../stores/projectStore";
 import { useConfigStore } from "../stores/configStore";
 import { Library, FolderOpen, FileText } from "lucide-react";
 import TextbookCatalog from "../components/TextbookCatalog";
+import { open } from "@tauri-apps/plugin-dialog";
 
 // ─── Error Boundary ──────────────────────────────────────────────────────────
 class ErrorBoundary extends Component<
@@ -64,7 +65,6 @@ export default function WelcomePage() {
 
   const pickFolder = async () => {
     try {
-      const { open } = await import("@tauri-apps/plugin-dialog");
       const selected = await open({ multiple: false, directory: true });
       if (typeof selected === "string") setVaultPath(selected);
     } catch {
@@ -74,7 +74,6 @@ export default function WelcomePage() {
 
   const pickPDF = async () => {
     try {
-      const { open } = await import("@tauri-apps/plugin-dialog");
       const selected = await open({
         multiple: false,
         directory: false,

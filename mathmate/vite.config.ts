@@ -7,6 +7,9 @@ export default defineConfig({
   plugins: [react()],
   clearScreen: false,
   build: {
+    // Plotly's lazy-loaded chunk is inherently ~4.8 MB. Keep the index chunk
+    // in the same budget while silencing the generic 500 kB warning.
+    chunkSizeWarningLimit: 5000,
     rollupOptions: {
       output: {
         manualChunks: {

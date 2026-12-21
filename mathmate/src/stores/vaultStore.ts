@@ -48,8 +48,6 @@ interface VaultState {
   setBackend: (backend: VaultBackend | null) => void;
   /** Called by projectStore when Synapse starts/stops. */
   notifySynapseRunning: (running: boolean) => void;
-  /** Passthrough to projectStore for existing callers. */
-  checkSynapseStatus: () => Promise<void>;
 
   // ── Actions ──────────────────────────────────────────────────────
   loadNotes: () => Promise<void>;
@@ -113,12 +111,6 @@ export const useVaultStore = create<VaultState>((set, get) => ({
       (b as any).setRunning(running);
     }
     set({ synapseRunning: running });
-  },
-
-  checkSynapseStatus: async () => {
-    // Passthrough to projectStore for existing callers (VaultPage).
-    const { useProjectStore } = await import("./projectStore");
-    await useProjectStore.getState().checkSynapseStatus();
   },
 
   // ── Actions ────────────────────────────────────────────────────────

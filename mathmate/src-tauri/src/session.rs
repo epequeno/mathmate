@@ -1,14 +1,11 @@
 #![allow(dead_code)]
+use crate::services::session::{Message, Session, SessionHeader};
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
 #[cfg(feature = "export-types")]
 use ts_rs::TS;
-use crate::services::session::{
-    Message, Session, SessionHeader,
-};
-
 
 // ─── JSONL line types (internal) ─────────────────────────────────────────────
 //
@@ -53,10 +50,10 @@ fn cleanup_stale_tmp(dir: &PathBuf) {
     if let Ok(entries) = std::fs::read_dir(dir) {
         for entry in entries.flatten() {
             let p = entry.path();
-            if p.extension().map_or(false, |e| e == "tmp") {
+            if p.extension().is_some_and(|e| e == "tmp") {
                 // Only remove `.jsonl.tmp` files, not other .tmp files that might exist
                 if p.file_name()
-                    .map_or(false, |n| n.to_string_lossy().ends_with(".jsonl.tmp"))
+                    .is_some_and(|n| n.to_string_lossy().ends_with(".jsonl.tmp"))
                 {
                     let _ = std::fs::remove_file(p);
                 }
@@ -466,8 +463,8 @@ pub fn purge_session(id: &str) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-    use crate::types_export::{ContentPart, MessageSegment, SegmentKind, ToolCallStatus};
     use super::*;
+    use crate::types_export::{ContentPart, MessageSegment, SegmentKind, ToolCallStatus};
 
     #[test]
     fn test_segment_kind_serde_roundtrip() {

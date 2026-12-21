@@ -141,8 +141,7 @@ pub fn save_page_batch(
     let ipath = index_path(textbook_id);
     let json = serde_json::to_string_pretty(&index)
         .map_err(|e| format!("Failed to serialize index: {e}"))?;
-    std::fs::write(&ipath, &json)
-        .map_err(|e| format!("Failed to write index file: {e}"))?;
+    std::fs::write(&ipath, &json).map_err(|e| format!("Failed to write index file: {e}"))?;
 
     // Build and write meta file
     let status = if complete {
@@ -163,8 +162,7 @@ pub fn save_page_batch(
     let mpath = meta_path(textbook_id);
     let meta_json = serde_json::to_string_pretty(&meta)
         .map_err(|e| format!("Failed to serialize meta: {e}"))?;
-    std::fs::write(&mpath, &meta_json)
-        .map_err(|e| format!("Failed to write meta file: {e}"))?;
+    std::fs::write(&mpath, &meta_json).map_err(|e| format!("Failed to write meta file: {e}"))?;
 
     Ok(meta)
 }
@@ -172,25 +170,22 @@ pub fn save_page_batch(
 /// Load the full index from disk.
 pub fn load_index(textbook_id: &str) -> Result<TextbookIndex, String> {
     let ipath = index_path(textbook_id);
-    let json = std::fs::read_to_string(&ipath)
-        .map_err(|e| format!("Failed to read index file: {e}"))?;
-    serde_json::from_str(&json)
-        .map_err(|e| format!("Failed to parse index: {e}"))
+    let json =
+        std::fs::read_to_string(&ipath).map_err(|e| format!("Failed to read index file: {e}"))?;
+    serde_json::from_str(&json).map_err(|e| format!("Failed to parse index: {e}"))
 }
 
 /// Load just the metadata file (faster than loading the full index).
 pub fn load_meta(textbook_id: &str) -> Result<TextbookIndexMeta, String> {
     let mpath = meta_path(textbook_id);
-    let json = std::fs::read_to_string(&mpath)
-        .map_err(|e| format!("Failed to read meta file: {e}"))?;
-    serde_json::from_str(&json)
-        .map_err(|e| format!("Failed to parse meta: {e}"))
+    let json =
+        std::fs::read_to_string(&mpath).map_err(|e| format!("Failed to read meta file: {e}"))?;
+    serde_json::from_str(&json).map_err(|e| format!("Failed to parse meta: {e}"))
 }
 
 /// Check whether a textbook has been fully indexed.
 pub fn is_indexed(textbook_id: &str) -> bool {
-    load_meta(textbook_id)
-        .is_ok_and(|m| matches!(m.status, IndexStatus::Complete))
+    load_meta(textbook_id).is_ok_and(|m| matches!(m.status, IndexStatus::Complete))
 }
 
 // ─── Search ─────────────────────────────────────────────────────────────
@@ -276,11 +271,11 @@ fn extract_snippet(text: &str, terms: &[&str]) -> String {
 
     let mut snippet = String::new();
     if start > 0 {
-        snippet.push_str("…");
+        snippet.push('…');
     }
     snippet.push_str(&text[start..end]);
     if end < text.len() {
-        snippet.push_str("…");
+        snippet.push('…');
     }
 
     // Clean up whitespace
@@ -297,12 +292,10 @@ pub fn delete_index(textbook_id: &str) -> Result<(), String> {
     let mpath = meta_path(textbook_id);
 
     if ipath.exists() {
-        std::fs::remove_file(&ipath)
-            .map_err(|e| format!("Failed to delete index file: {e}"))?;
+        std::fs::remove_file(&ipath).map_err(|e| format!("Failed to delete index file: {e}"))?;
     }
     if mpath.exists() {
-        std::fs::remove_file(&mpath)
-            .map_err(|e| format!("Failed to delete meta file: {e}"))?;
+        std::fs::remove_file(&mpath).map_err(|e| format!("Failed to delete meta file: {e}"))?;
     }
     Ok(())
 }
@@ -357,7 +350,11 @@ mod tests {
         };
 
         let results = search_index(&index, &query);
-        assert_eq!(results.len(), 2, "Should match 2 pages containing 'derivative'");
+        assert_eq!(
+            results.len(),
+            2,
+            "Should match 2 pages containing 'derivative'"
+        );
         assert_eq!(results[0].page, 1, "Page 1 should rank highest");
     }
 
@@ -379,7 +376,10 @@ mod tests {
         };
 
         let results = search_index(&index, &query);
-        assert!(results.is_empty(), "Should return no results for non-matching query");
+        assert!(
+            results.is_empty(),
+            "Should return no results for non-matching query"
+        );
     }
 
     #[test]
@@ -412,12 +412,16 @@ mod tests {
 
     #[test]
     fn test_snippet_extraction() {
-        let text = "Page 1: This is a long paragraph about derivatives and how they relate to calculus. "
-            .repeat(10);
+        let text =
+            "Page 1: This is a long paragraph about derivatives and how they relate to calculus. "
+                .repeat(10);
         let snippets = extract_snippet(&text, &["derivatives"]);
-        assert!(snippets.len() > 0, "Should extract a non-empty snippet");
+        assert!(!snippets.is_empty(), "Should extract a non-empty snippet");
         assert!(snippets.len() <= 250, "Snippet should not be too long");
-        assert!(snippets.contains("derivatives"), "Snippet should contain the match");
+        assert!(
+            snippets.contains("derivatives"),
+            "Snippet should contain the match"
+        );
     }
 
     #[test]

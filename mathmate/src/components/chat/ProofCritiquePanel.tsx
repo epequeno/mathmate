@@ -189,9 +189,8 @@ export default function ProofCritiquePanel() {
       if (sessionId) {
         const assistantMsg = makeMessage("assistant", "");
         assistantMsg.segments = [critiqueSegment];
-        const updated = await Sessions.append(sessionId, assistantMsg);
-        const chatStore = (await import("../../stores/chatStore")).useChatStore.getState();
-        chatStore.openSession(sessionId);
+        await Sessions.append(sessionId, assistantMsg);
+        useChatStore.getState().openSession(sessionId);
       }
 
       setResult(critiqueSegment);

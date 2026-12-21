@@ -25,10 +25,10 @@
     "@tauri-apps/plugin-fs": "^2.2.0",
     "@tauri-apps/plugin-shell": "^2.2.0",
     "dompurify": "^3.4.7",
-    "katex": "^0.16.11",
+    "katex": "^0.18.10",
     "lucide-react": "^1.17.0",
-    "marked": "^15.0.7",
-    "marked-katex-extension": "^5.1.4",
+    "marked": "^18.4.2",
+    "marked-katex-extension": "^5.1.13",
     "mathjs": "^15.2.0",
     "pdfjs-dist": "^6.0.227",
     "plotly.js-dist-min": "^3.5.1",
@@ -46,9 +46,12 @@
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
     "@vitejs/plugin-react": "^4.4.1",
-    "happy-dom": "^20.9.0",
+    "happy-dom": "^21.0.4",
     "typescript": "^5.8.3",
     "vite": "^6.3.2",
     "vitest": "^4.1.8"
+  },
+  "allowScripts": {
+    "esbuild@0.25.12": true
   }
 }

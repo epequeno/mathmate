@@ -149,8 +149,8 @@ pub struct ProblemBankService {
 
 impl ProblemBankService {
     pub fn new(base_dir: PathBuf) -> Self {
-        let problems: Vec<CompProblem> = serde_json::from_str(BUNDLED_PROBLEM_BANK)
-            .unwrap_or_else(|e| {
+        let problems: Vec<CompProblem> =
+            serde_json::from_str(BUNDLED_PROBLEM_BANK).unwrap_or_else(|e| {
                 eprintln!("[problem_bank] Failed to parse bundled problem bank: {}", e);
                 vec![]
             });
@@ -251,13 +251,13 @@ impl ProblemBankService {
         let mut attempts: Vec<ProblemAttempt> = Vec::new();
         for entry in entries.flatten() {
             let path = entry.path();
-            if path.extension().map_or(true, |e| e != "json") {
+            if path.extension().is_none_or(|e| e != "json") {
                 continue;
             }
             if let Some(pid) = problem_id {
                 if !path
                     .file_stem()
-                    .map_or(true, |s| s.to_string_lossy().starts_with(pid))
+                    .is_none_or(|s| s.to_string_lossy().starts_with(pid))
                 {
                     continue;
                 }
@@ -277,13 +277,26 @@ impl ProblemBankService {
     pub fn get_attempt_stats(&self) -> Result<AttemptStats, AppError> {
         let all = self.list_attempts(None)?;
         let total = all.len() as u32;
-        let solved = all.iter().filter(|a| a.outcome == AttemptOutcome::Solved).count() as u32;
-        let partial = all.iter().filter(|a| a.outcome == AttemptOutcome::PartialProgress).count() as u32;
-        let stuck = all.iter().filter(|a| a.outcome == AttemptOutcome::Stuck).count() as u32;
-        let gave_up = all.iter().filter(|a| a.outcome == AttemptOutcome::GaveUp).count() as u32;
+        let solved = all
+            .iter()
+            .filter(|a| a.outcome == AttemptOutcome::Solved)
+            .count() as u32;
+        let partial = all
+            .iter()
+            .filter(|a| a.outcome == AttemptOutcome::PartialProgress)
+            .count() as u32;
+        let stuck = all
+            .iter()
+            .filter(|a| a.outcome == AttemptOutcome::Stuck)
+            .count() as u32;
+        let gave_up = all
+            .iter()
+            .filter(|a| a.outcome == AttemptOutcome::GaveUp)
+            .count() as u32;
 
         // Compute topic stats
-        let mut topic_map: std::collections::HashMap<String, (u32, u32)> = std::collections::HashMap::new();
+        let mut topic_map: std::collections::HashMap<String, (u32, u32)> =
+            std::collections::HashMap::new();
         for attempt in &all {
             // Look up problem topics
             if let Ok(problem) = self.get_problem(&attempt.problem_id) {
@@ -321,6 +334,7 @@ impl ProblemBankService {
 
     /// Save a problem attempt as a vault note (markdown with YAML frontmatter).
     /// The note is written to `<vault>/MathMate/Competition/Attempts/<problem_id>.md`.
+    #[allow(clippy::too_many_arguments)]
     pub fn save_attempt_note(
         &self,
         problem_id: &str,

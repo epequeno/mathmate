@@ -12,16 +12,16 @@
 
 use std::path::PathBuf;
 
+use crate::error::AppError;
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
-use crate::error::AppError;
 
 /// A named project grouping sessions, vault, and textbook.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MathProject {
     pub id: String,
     pub name: String,
-    pub vault_path: Option<String>,  // deprecated; migrated to vaults[0] on load
+    pub vault_path: Option<String>, // deprecated; migrated to vaults[0] on load
     #[serde(default)]
     pub vaults: Vec<VaultRef>,
     pub active_vault_id: Option<String>,
@@ -117,7 +117,7 @@ impl ProjectService {
             .map_err(|e| AppError::internal(format!("Failed to read dir: {}", e)))?;
         for entry in entries.flatten() {
             let path = entry.path();
-            if path.extension().map_or(true, |e| e != "json") {
+            if path.extension().is_none_or(|e| e != "json") {
                 continue;
             }
             if let Ok(data) = std::fs::read_to_string(&path) {
@@ -223,9 +223,8 @@ impl ProjectService {
             return Err(AppError::not_found(format!("Project {} not found", id)));
         }
         let dst = self.archived_path(id);
-        std::fs::rename(&src, &dst).map_err(|e| {
-            AppError::internal(format!("Failed to archive project {}: {}", id, e))
-        })
+        std::fs::rename(&src, &dst)
+            .map_err(|e| AppError::internal(format!("Failed to archive project {}: {}", id, e)))
     }
 
     /// Move a project from archived back to active.
@@ -238,9 +237,8 @@ impl ProjectService {
             )));
         }
         let dst = self.project_path(id);
-        std::fs::rename(&src, &dst).map_err(|e| {
-            AppError::internal(format!("Failed to unarchive project {}: {}", id, e))
-        })
+        std::fs::rename(&src, &dst)
+            .map_err(|e| AppError::internal(format!("Failed to unarchive project {}: {}", id, e)))
     }
 
     /// Permanently delete a project and all its sessions (active + archived).
@@ -264,7 +262,6 @@ impl ProjectService {
         crate::session::delete_sessions_for_project(id).map_err(AppError::from)
     }
 }
-
 
 // ─── Tests ───────────────────────────────────────────────────────────
 
@@ -311,9 +308,7 @@ mod tests {
     fn test_update() {
         let (svc, dir) = temp_service();
 
-        let mut p = svc
-            .create("Orig".into(), None, None, None, None)
-            .unwrap();
+        let mut p = svc.create("Orig".into(), None, None, None, None).unwrap();
         let orig_updated = p.updated_at.clone();
 
         // Brief sleep to ensure timestamp changes
@@ -396,13 +391,9 @@ mod tests {
     fn test_list_sorted_by_updated_at() {
         let (svc, dir) = temp_service();
 
-        let a = svc
-            .create("A".into(), None, None, None, None)
-            .unwrap();
+        let a = svc.create("A".into(), None, None, None, None).unwrap();
         std::thread::sleep(std::time::Duration::from_millis(10));
-        let b = svc
-            .create("B".into(), None, None, None, None)
-            .unwrap();
+        let b = svc.create("B".into(), None, None, None, None).unwrap();
 
         let list = svc.list().unwrap();
         assert_eq!(list[0].id, b.id); // newest first
@@ -416,14 +407,8 @@ mod tests {
         let (svc, dir) = temp_service();
 
         for i in 0..5 {
-            svc.create(
-                format!("Project {}", i),
-                None,
-                None,
-                None,
-                None,
-            )
-            .unwrap();
+            svc.create(format!("Project {}", i), None, None, None, None)
+                .unwrap();
         }
 
         let list = svc.list().unwrap();

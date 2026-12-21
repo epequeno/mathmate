@@ -1,6 +1,6 @@
 use super::{FunctionDef, ToolDefinition};
-use crate::textbook_index;
 use crate::project;
+use crate::textbook_index;
 
 /// Definition for the `search_textbook` tool (OpenAI-compatible).
 pub fn definition() -> ToolDefinition {
@@ -69,11 +69,9 @@ pub fn execute(
                 ));
             }
             Err(_) => {
-                return Err(
-                    "This textbook hasn't been indexed for search yet. \
+                return Err("This textbook hasn't been indexed for search yet. \
                      Open it in the Book tab to start indexing, then try searching again."
-                        .to_string(),
-                );
+                    .to_string());
             }
         }
     }

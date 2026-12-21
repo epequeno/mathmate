@@ -115,27 +115,21 @@ impl PathScope {
             std::process::Command::new("open")
                 .arg(&path_str)
                 .spawn()
-                .map_err(|e| {
-                    AppError::internal(format!("Failed to open '{}': {}", path_str, e))
-                })?;
+                .map_err(|e| AppError::internal(format!("Failed to open '{}': {}", path_str, e)))?;
         }
         #[cfg(target_os = "linux")]
         {
             std::process::Command::new("xdg-open")
                 .arg(&path_str)
                 .spawn()
-                .map_err(|e| {
-                    AppError::internal(format!("Failed to open '{}': {}", path_str, e))
-                })?;
+                .map_err(|e| AppError::internal(format!("Failed to open '{}': {}", path_str, e)))?;
         }
         #[cfg(target_os = "windows")]
         {
             std::process::Command::new("cmd")
                 .args(["/C", "start", "", &path_str])
                 .spawn()
-                .map_err(|e| {
-                    AppError::internal(format!("Failed to open '{}': {}", path_str, e))
-                })?;
+                .map_err(|e| AppError::internal(format!("Failed to open '{}': {}", path_str, e)))?;
         }
         #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
         {
@@ -240,9 +234,7 @@ mod tests {
     #[test]
     fn test_guard_dangerous_extension() {
         let guard = PathScope::new();
-        let err = guard
-            .guard("/tmp/evil.sh", None, true)
-            .unwrap_err();
+        let err = guard.guard("/tmp/evil.sh", None, true).unwrap_err();
         assert_eq!(err.kind(), "access_denied");
         assert!(err.to_string().contains("Extension"));
     }
@@ -261,9 +253,7 @@ mod tests {
     #[test]
     fn test_guard_soft_returns_inside_flag() {
         let guard = PathScope::new();
-        let (path, inside) = guard
-            .guard_soft("/tmp/test.md", None, false)
-            .unwrap();
+        let (path, inside) = guard.guard_soft("/tmp/test.md", None, false).unwrap();
         // /tmp should not be inside allowed roots
         assert!(!inside);
         assert!(path.ends_with("test.md"));

@@ -3,6 +3,7 @@ import { FolderOpen, BookOpen, FileDown, Loader2, CheckCircle2, ChevronRight, Ch
 import { Field, inputStyle, iconBtnStyle, clearBtnStyle } from "./Shared";
 import { Textbook as TextbookApi } from "../../lib/api";
 import TextbookCatalog from "../TextbookCatalog";
+import { open } from "@tauri-apps/plugin-dialog";
 
 interface TocEntry {
   title: string;
@@ -42,7 +43,6 @@ export function TextbookTab({
 
   const pickFilePath = async (setter: (v: string) => void) => {
     try {
-      const { open } = await import("@tauri-apps/plugin-dialog");
       const selected = await open({ multiple: false });
       if (selected) setter(selected as string);
     } catch {

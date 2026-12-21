@@ -79,15 +79,9 @@ pub fn execute(args: &serde_json::Value) -> Result<serde_json::Value, String> {
         .unwrap_or(DEFAULT_STEPS)
         .clamp(MIN_STEPS, MAX_STEPS);
 
-    // Compile the expression with meval
-    use std::str::FromStr;
-    let expr = meval::Expr::from_str(expression)
+    // Parse once, then evaluate at each sample point.
+    let expr = super::math_expr::Expr::parse(expression)
         .map_err(|e| format!("Failed to parse expression: {}", e))?;
-
-    // Create a function context with `x` as the variable
-    let func = expr
-        .bind("x")
-        .map_err(|e| format!("Failed to bind variable x: {}", e))?;
 
     // Sample points
     let dx = (xmax - xmin) / (steps as f64 - 1.0);
@@ -95,7 +89,7 @@ pub fn execute(args: &serde_json::Value) -> Result<serde_json::Value, String> {
 
     for i in 0..steps {
         let x = xmin + dx * i as f64;
-        let y = func(x);
+        let y = expr.eval(Some(x))?;
         if y.is_finite() {
             points.push(vec![round_f64(x, 6), round_f64(y, 6)]);
         }
@@ -157,7 +151,7 @@ mod tests {
         let result = call(serde_json::json!({
             "expression": "sin(x)",
             "xmin": 0.0,
-            "xmax": 6.283185,
+            "xmax": std::f64::consts::TAU,
             "steps": 100
         }));
         let points = result["points"].as_array().unwrap();
@@ -212,7 +206,7 @@ mod tests {
 
     #[test]
     fn test_discontinuity_filtered() {
-        // 1/x at x=0: meval evaluates as Inf which is filtered out
+        // 1/x at x=0 evaluates to Inf, which is filtered out
         let result = call(serde_json::json!({
             "expression": "1/x",
             "xmin": -1.0,

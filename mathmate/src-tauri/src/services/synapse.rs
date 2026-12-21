@@ -16,7 +16,9 @@ use std::sync::mpsc;
 use crate::error::AppError;
 use crate::mcp_client::McpClient;
 use crate::tools::{self, ToolCall, ToolDefinition, ToolResult};
-pub use crate::tools::{ToolDefinition as ToolDef, FunctionDef, ToolCall as ToolCallType, ToolResult as ToolResultType};
+pub use crate::tools::{
+    FunctionDef, ToolCall as ToolCallType, ToolDefinition as ToolDef, ToolResult as ToolResultType,
+};
 
 // ─── Types ───────────────────────────────────────────────────────────────
 
@@ -73,10 +75,7 @@ fn run_worker(rx: mpsc::Receiver<SynapseCommand>) {
                     if let Some(ref mut c) = client {
                         c.stop();
                     }
-                    client = Some(
-                        McpClient::start(&vault_path)
-                            .map_err(|e| AppError::internal(e))?,
-                    );
+                    client = Some(McpClient::start(&vault_path).map_err(AppError::internal)?);
                     Ok(())
                 })();
                 let _ = response.send(result);
@@ -112,7 +111,7 @@ fn run_worker(rx: mpsc::Receiver<SynapseCommand>) {
             }
             SynapseCommand::ListTools { response } => {
                 let result = match &mut client {
-                    Some(c) => c.list_tools().map_err(|e| AppError::internal(e)),
+                    Some(c) => c.list_tools().map_err(AppError::internal),
                     None => Err(AppError::internal("Synapse MCP not running")),
                 };
                 let _ = response.send(result);
@@ -123,9 +122,7 @@ fn run_worker(rx: mpsc::Receiver<SynapseCommand>) {
                 response,
             } => {
                 let result = match &mut client {
-                    Some(c) => c
-                        .call(&tool_name, args)
-                        .map_err(|e| AppError::internal(e)),
+                    Some(c) => c.call(&tool_name, args).map_err(AppError::internal),
                     None => Err(AppError::internal("Synapse MCP not running")),
                 };
                 let _ = response.send(result);
@@ -136,9 +133,7 @@ fn run_worker(rx: mpsc::Receiver<SynapseCommand>) {
                 response,
             } => {
                 let result = match &mut client {
-                    Some(c) => c
-                        .call_unwrapped(&tool, args)
-                        .map_err(|e| AppError::internal(e)),
+                    Some(c) => c.call_unwrapped(&tool, args).map_err(AppError::internal),
                     None => Err(AppError::internal("Synapse MCP not running")),
                 };
                 let _ = response.send(result);
@@ -157,6 +152,12 @@ fn run_worker(rx: mpsc::Receiver<SynapseCommand>) {
 pub struct SynapseService {
     cmd_tx: mpsc::Sender<SynapseCommand>,
     _handle: Option<std::thread::JoinHandle<()>>,
+}
+
+impl Default for SynapseService {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl SynapseService {
@@ -328,7 +329,10 @@ mod tests {
         // be offered regardless of whether Synapse is running.
         let n = names(&SynapseService::builtin_tool_definitions());
         for expected in ["calculate", "get_current_date", "graph", "search_textbook"] {
-            assert!(n.contains(&expected.to_string()), "missing {expected}: {n:?}");
+            assert!(
+                n.contains(&expected.to_string()),
+                "missing {expected}: {n:?}"
+            );
         }
     }
 

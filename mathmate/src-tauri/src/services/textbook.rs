@@ -15,9 +15,7 @@ use crate::error::AppError;
 
 pub use crate::pdf_import::{ImportResult, TocEntry};
 pub use crate::textbook::TextbookMetadata;
-pub use crate::textbook_catalog::{
-    DownloadResult, LicenseInfo, TextbookCatalogEntry,
-};
+pub use crate::textbook_catalog::{DownloadResult, LicenseInfo, TextbookCatalogEntry};
 pub use crate::textbook_index::{PageContent, TextbookIndexMeta};
 
 // ─── Service ─────────────────────────────────────────────────────────────
@@ -32,13 +30,13 @@ impl TextbookService {
     // ── PDF metadata ──────────────────────────────────────────────────
 
     pub fn read_metadata(&self, path: &str) -> Result<TextbookMetadata, AppError> {
-        crate::textbook::read_textbook_metadata(path).map_err(|e| AppError::internal(e))
+        crate::textbook::read_textbook_metadata(path).map_err(AppError::internal)
     }
 
     // ── PDF TOC ───────────────────────────────────────────────────────
 
     pub fn extract_pdf_toc(&self, path: &str) -> Result<Vec<TocEntry>, AppError> {
-        crate::pdf_import::extract_pdf_toc(path).map_err(|e| AppError::internal(e))
+        crate::pdf_import::extract_pdf_toc(path).map_err(AppError::internal)
     }
 
     pub fn import_pdf_toc(
@@ -48,31 +46,22 @@ impl TextbookService {
         selected_indices: &[usize],
         textbook_title: Option<&str>,
     ) -> Result<ImportResult, AppError> {
-        crate::pdf_import::import_pdf_toc(
-            pdf_path,
-            vault_path,
-            selected_indices,
-            textbook_title,
-        )
-        .map_err(|e| AppError::internal(e))
+        crate::pdf_import::import_pdf_toc(pdf_path, vault_path, selected_indices, textbook_title)
+            .map_err(AppError::internal)
     }
 
     // ── Free textbook catalog ─────────────────────────────────────────
 
     pub fn list_catalog(&self) -> Result<Vec<TextbookCatalogEntry>, AppError> {
-        crate::textbook_catalog::load_catalog().map_err(|e| AppError::internal(e))
+        crate::textbook_catalog::load_catalog().map_err(AppError::internal)
     }
 
     pub fn get_license_info(&self, license: &str) -> Result<LicenseInfo, AppError> {
-        crate::textbook_catalog::get_license_info(license).map_err(|e| AppError::internal(e))
+        crate::textbook_catalog::get_license_info(license).map_err(AppError::internal)
     }
 
-    pub fn download_free_textbook(
-        &self,
-        catalog_id: &str,
-    ) -> Result<DownloadResult, AppError> {
-        crate::textbook_catalog::download_textbook(catalog_id)
-            .map_err(|e| AppError::internal(e))
+    pub fn download_free_textbook(&self, catalog_id: &str) -> Result<DownloadResult, AppError> {
+        crate::textbook_catalog::download_textbook(catalog_id).map_err(AppError::internal)
     }
 
     // ── Search index ──────────────────────────────────────────────────
@@ -92,7 +81,7 @@ impl TextbookService {
             pages,
             complete,
         )
-        .map_err(|e| AppError::internal(e))
+        .map_err(AppError::internal)
     }
 
     pub fn get_index_status(

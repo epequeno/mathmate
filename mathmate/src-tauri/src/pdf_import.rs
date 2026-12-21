@@ -55,12 +55,10 @@ pub fn extract_pdf_toc(path: &str) -> Result<Vec<TocEntry>, String> {
     }
 
     if entries.is_empty() {
-        return Err(
-            "No table of contents / bookmarks found in this PDF. \
+        return Err("No table of contents / bookmarks found in this PDF. \
              The PDF may not have an embedded outline. \
              Try using a PDF that has bookmarks/chapter markers."
-                .to_string(),
-        );
+            .to_string());
     }
 
     Ok(entries)
@@ -79,10 +77,10 @@ fn traverse_outline_tree(
     };
 
     // Extract title (handle PDF string encoding: UTF-16BE BOM, PDFDocEncoding, etc.)
-    let title = extract_outline_title(&dict).unwrap_or_else(|| format!("Page {}", out.len() + 1));
+    let title = extract_outline_title(dict).unwrap_or_else(|| format!("Page {}", out.len() + 1));
 
     // Extract destination page
-    let page = extract_page_number(doc, &dict).unwrap_or(1);
+    let page = extract_page_number(doc, dict).unwrap_or(1);
 
     let index = out.len();
     out.push(TocEntry {
@@ -138,12 +136,14 @@ fn decode_pdf_string(bytes: &[u8]) -> String {
         // UTF-16BE with BOM
         let u16_bytes = &bytes[2..];
         let chars: Vec<u16> = u16_bytes
-            .chunks_exact(2)
+            .as_chunks::<2>()
+            .0
+            .iter()
             .map(|chunk| u16::from_be_bytes([chunk[0], chunk[1]]))
             .filter(|&c| c != 0) // strip null bytes (common in PDF strings)
             .collect();
         // Handle odd trailing byte
-        if u16_bytes.len() % 2 != 0 {
+        if !u16_bytes.len().is_multiple_of(2) {
             // ignore trailing byte
         }
         String::from_utf16_lossy(&chars)
@@ -151,7 +151,9 @@ fn decode_pdf_string(bytes: &[u8]) -> String {
         // UTF-16LE with BOM
         let u16_bytes = &bytes[2..];
         let chars: Vec<u16> = u16_bytes
-            .chunks_exact(2)
+            .as_chunks::<2>()
+            .0
+            .iter()
             .map(|chunk| u16::from_le_bytes([chunk[0], chunk[1]]))
             .filter(|&c| c != 0)
             .collect();
@@ -192,7 +194,8 @@ fn resolve_dest_to_page(doc: &lopdf::Document, dest_obj: &lopdf::Object) -> Opti
     match dest_obj {
         lopdf::Object::Array(arr) => {
             // [pageRef, /Fit] or [pageRef, /XYZ, left, top, zoom]
-            arr.first().and_then(|page_ref| resolve_page_number(doc, page_ref))
+            arr.first()
+                .and_then(|page_ref| resolve_page_number(doc, page_ref))
         }
         lopdf::Object::Reference(ref_id) => {
             // Resolve the reference, then recurse
@@ -311,13 +314,12 @@ pub fn import_pdf_toc(
                 // Chapter: create a folder
                 chapter_count += 1;
                 current_chapter = Some(entry);
-                let folder_name = sanitize_filename(&format!(
-                    "{:02} - {}",
-                    chapter_count, entry.title
-                ));
+                let folder_name =
+                    sanitize_filename(&format!("{:02} - {}", chapter_count, entry.title));
                 let folder_path = chapters_dir.join(&folder_name);
-                std::fs::create_dir_all(&folder_path)
-                    .map_err(|e| format!("Failed to create chapter folder '{}': {}", folder_name, e))?;
+                std::fs::create_dir_all(&folder_path).map_err(|e| {
+                    format!("Failed to create chapter folder '{}': {}", folder_name, e)
+                })?;
                 files_created.push(format!("Chapters/{}/", folder_name));
                 chapter_section_counts.push((entry.title.clone(), 0));
             }
@@ -337,14 +339,14 @@ pub fn import_pdf_toc(
                     .map(|c| sanitize_filename(&format!("{:02} - {}", chapter_count, c.title)))
                     .unwrap_or_else(|| format!("Chapter_{:02}", chapter_count));
 
-                let file_name = sanitize_filename(&format!(
-                    "{:02} - {}",
-                    section_num, entry.title
-                ));
-                let file_path = chapters_dir.join(&chapter_folder).join(&format!("{}.md", file_name));
+                let file_name = sanitize_filename(&format!("{:02} - {}", section_num, entry.title));
+                let file_path = chapters_dir
+                    .join(&chapter_folder)
+                    .join(format!("{}.md", file_name));
                 let rel_path = format!("Chapters/{}/{}.md", chapter_folder, file_name);
 
-                let content = generate_section_note(&entry.title, chapter_count, section_count, &today);
+                let content =
+                    generate_section_note(&entry.title, chapter_count, section_count, &today);
                 std::fs::write(&file_path, &content)
                     .map_err(|e| format!("Failed to write section note '{}': {}", rel_path, e))?;
                 files_created.push(rel_path);
@@ -356,17 +358,24 @@ pub fn import_pdf_toc(
                     .unwrap_or_else(|| format!("Chapter_{:02}", chapter_count));
 
                 let overview_name = format!("{:02} - Overview", chapter_count);
-                let overview_path = chapters_dir.join(&chapter_folder).join(&format!("{}.md", overview_name));
+                let overview_path = chapters_dir
+                    .join(&chapter_folder)
+                    .join(format!("{}.md", overview_name));
                 let rel_path = format!("Chapters/{}/{}.md", chapter_folder, overview_name);
 
                 let indent = "  ".repeat((entry.level - 1) as usize);
-                let subsection_line = format!("\n## {} {}\n\n- **Page {}**\n\n", indent, entry.title, entry.page);
+                let subsection_line = format!(
+                    "\n## {} {}\n\n- **Page {}**\n\n",
+                    indent, entry.title, entry.page
+                );
 
                 let existing = std::fs::read_to_string(&overview_path).unwrap_or_else(|_| {
                     format!(
                         "# Chapter {}: {}\n\n## Subsections\n\n",
                         chapter_count,
-                        current_chapter.map(|c| c.title.as_str()).unwrap_or("Overview")
+                        current_chapter
+                            .map(|c| c.title.as_str())
+                            .unwrap_or("Overview")
                     )
                 });
 
@@ -531,8 +540,7 @@ This vault tracks progress through **{title}**.
         format!("{}\n\n{}", existing, textbook_section)
     };
 
-    std::fs::write(&home_path, &updated)
-        .map_err(|e| format!("Failed to update Home.md: {}", e))?;
+    std::fs::write(&home_path, &updated).map_err(|e| format!("Failed to update Home.md: {}", e))?;
 
     Ok(())
 }
@@ -541,13 +549,9 @@ This vault tracks progress through **{title}**.
 
 /// Sanitize a filename: replace path separators and problematic characters.
 fn sanitize_filename(name: &str) -> String {
-    name.replace('/', "-")
-        .replace('\\', "-")
+    name.replace(['/', '\\'], "-")
         .replace(':', " -")
-        .replace('?', "")
-        .replace('*', "")
-        .replace('<', "")
-        .replace('>', "")
+        .replace(['?', '*', '<', '>'], "")
         .replace('|', "-")
         .replace('"', "'")
         .trim()
@@ -574,10 +578,17 @@ mod tests {
         match result {
             Ok(entries) => {
                 assert!(!entries.is_empty(), "Should have found TOC entries");
-                assert!(entries.len() > 50, "Expected 100+ entries, got {}", entries.len());
+                assert!(
+                    entries.len() > 50,
+                    "Expected 100+ entries, got {}",
+                    entries.len()
+                );
                 // Verify page numbers are resolved (not all 1)
                 let pages_with_real_numbers = entries.iter().filter(|e| e.page > 1).count();
-                assert!(pages_with_real_numbers > 10, "Expected many entries with page > 1");
+                assert!(
+                    pages_with_real_numbers > 10,
+                    "Expected many entries with page > 1"
+                );
             }
             Err(e) => {
                 panic!("Failed to extract TOC: {}", e);

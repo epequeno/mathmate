@@ -136,7 +136,7 @@ pub fn fetch_models(force_refresh: bool) -> Result<ModelCatalog, String> {
         .data
         .into_iter()
         .map(|m| {
-            let supports_vision = m.architecture.as_ref().map_or(false, |arch| {
+            let supports_vision = m.architecture.as_ref().is_some_and(|arch| {
                 arch.input_modalities.contains(&"image".to_string())
                     || arch.modality.contains("image")
             });

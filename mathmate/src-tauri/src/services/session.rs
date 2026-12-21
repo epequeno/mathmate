@@ -205,8 +205,9 @@ impl SessionService {
 
     fn write_jsonl(&self, path: &PathBuf, session: &Session) -> Result<(), AppError> {
         let tmp = path.with_extension("jsonl.tmp");
-        let mut file = std::fs::File::create(&tmp)
-            .map_err(|e| AppError::internal(format!("Failed to create temp session file: {}", e)))?;
+        let mut file = std::fs::File::create(&tmp).map_err(|e| {
+            AppError::internal(format!("Failed to create temp session file: {}", e))
+        })?;
 
         let header_line = serde_json::to_string(&SessionLine::Header(session.header.clone()))
             .map_err(|e| AppError::internal(format!("Failed to serialize header: {}", e)))?;
@@ -254,9 +255,8 @@ impl SessionService {
             }
         }
 
-        let mut h = header.ok_or_else(|| {
-            AppError::internal("Session file missing header on line 1")
-        })?;
+        let mut h =
+            header.ok_or_else(|| AppError::internal("Session file missing header on line 1"))?;
 
         if let Some(last_msg) = messages.last() {
             if let Some(ts) = &last_msg.created_at {
@@ -264,7 +264,10 @@ impl SessionService {
             }
         }
 
-        Ok(Session { header: h, messages })
+        Ok(Session {
+            header: h,
+            messages,
+        })
     }
 
     /// Migrate a legacy monolithic-JSON session to JSONL.
@@ -294,7 +297,10 @@ impl SessionService {
         if json.exists() {
             return self.migrate_json_to_jsonl(&json, &jsonl);
         }
-        Err(AppError::not_found(format!("Session {} not found", session_id)))
+        Err(AppError::not_found(format!(
+            "Session {} not found",
+            session_id
+        )))
     }
 
     /// Save an entire session (full JSONL rewrite).
@@ -331,20 +337,26 @@ impl SessionService {
                         Some(pid) => s.header.project_id.as_deref() == Some(pid),
                         None => true,
                     };
-                    if pid_match { Some(s.header) } else { None }
+                    if pid_match {
+                        Some(s.header)
+                    } else {
+                        None
+                    }
                 }),
-                "json" => {
-                    std::fs::read_to_string(&path)
-                        .ok()
-                        .and_then(|data| serde_json::from_str::<Session>(&data).ok())
-                        .and_then(|session| {
-                            let pid_match = match project_id {
-                                Some(pid) => session.header.project_id.as_deref() == Some(pid),
-                                None => true,
-                            };
-                            if pid_match { Some(session.header) } else { None }
-                        })
-                }
+                "json" => std::fs::read_to_string(&path)
+                    .ok()
+                    .and_then(|data| serde_json::from_str::<Session>(&data).ok())
+                    .and_then(|session| {
+                        let pid_match = match project_id {
+                            Some(pid) => session.header.project_id.as_deref() == Some(pid),
+                            None => true,
+                        };
+                        if pid_match {
+                            Some(session.header)
+                        } else {
+                            None
+                        }
+                    }),
                 _ => None,
             };
 
@@ -377,11 +389,7 @@ impl SessionService {
     /// in-memory session.  Writes to disk first, then updates memory, so
     /// a crash between the two steps leaves the session consistent on
     /// disk (the message is persisted).
-    pub fn append(
-        &self,
-        session_id: &str,
-        message: &Message,
-    ) -> Result<Session, AppError> {
+    pub fn append(&self, session_id: &str, message: &Message) -> Result<Session, AppError> {
         let mut session = self.load(session_id)?;
 
         let path = self.session_path(session_id);
@@ -473,10 +481,14 @@ impl SessionService {
         }
         let json = self.legacy_json_path(session_id);
         if json.exists() {
-            return std::fs::remove_file(&json)
-                .map_err(|e| AppError::internal(format!("Failed to delete legacy session: {}", e)));
+            return std::fs::remove_file(&json).map_err(|e| {
+                AppError::internal(format!("Failed to delete legacy session: {}", e))
+            });
         }
-        Err(AppError::not_found(format!("Session {} not found", session_id)))
+        Err(AppError::not_found(format!(
+            "Session {} not found",
+            session_id
+        )))
     }
 
     /// Move a session to the archived folder.
@@ -552,12 +564,10 @@ impl SessionService {
         if !path.exists() {
             return Ok(None);
         }
-        let data = std::fs::read_to_string(&path).map_err(|e| {
-            AppError::internal(format!("Failed to read last session: {}", e))
-        })?;
-        let parsed: serde_json::Value = serde_json::from_str(&data).map_err(|e| {
-            AppError::internal(format!("Failed to parse last session: {}", e))
-        })?;
+        let data = std::fs::read_to_string(&path)
+            .map_err(|e| AppError::internal(format!("Failed to read last session: {}", e)))?;
+        let parsed: serde_json::Value = serde_json::from_str(&data)
+            .map_err(|e| AppError::internal(format!("Failed to parse last session: {}", e)))?;
         Ok(parsed["session_id"].as_str().map(|s| s.to_string()))
     }
 }
@@ -568,12 +578,11 @@ fn cleanup_stale_tmp(dir: &PathBuf) {
     if let Ok(entries) = std::fs::read_dir(dir) {
         for entry in entries.flatten() {
             let p = entry.path();
-            if p.extension().map_or(false, |e| e == "tmp") {
-                if p.file_name()
-                    .map_or(false, |n| n.to_string_lossy().ends_with(".jsonl.tmp"))
-                {
-                    let _ = std::fs::remove_file(p);
-                }
+            if p.extension().is_some_and(|e| e == "tmp")
+                && p.file_name()
+                    .is_some_and(|n| n.to_string_lossy().ends_with(".jsonl.tmp"))
+            {
+                let _ = std::fs::remove_file(p);
             }
         }
     }

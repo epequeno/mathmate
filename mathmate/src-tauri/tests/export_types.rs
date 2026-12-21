@@ -8,8 +8,8 @@
 
 #[cfg(feature = "export-types")]
 mod exports {
-    use ts_rs::TS;
     use mathmate_lib::types_export;
+    use ts_rs::TS;
 
     #[test]
     #[ignore]

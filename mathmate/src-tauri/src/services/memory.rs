@@ -11,13 +11,13 @@
 // See: Implementation_Phase14C_RustServiceLayer.md § C.6
 
 use serde::{Deserialize, Serialize};
+use std::path::PathBuf;
 #[cfg(feature = "export-types")]
 use ts_rs::TS;
-use std::path::PathBuf;
 
-use r2d2_sqlite::SqliteConnectionManager;
 use r2d2::Pool;
 use r2d2::PooledConnection;
+use r2d2_sqlite::SqliteConnectionManager;
 
 use crate::error::AppError;
 // Import the low-level module under an alias so the public re-exports
@@ -102,9 +102,7 @@ impl MemoryService {
         // Ensure the schema exists before creating the pool (use a
         // temporary direct connection; pool connections will pick up the
         // initialized database).
-        mem::open_db_at(&db_path)
-            .map_err(|e| AppError::internal(e))
-            .ok();
+        mem::open_db_at(&db_path).map_err(AppError::internal).ok();
 
         let manager = SqliteConnectionManager::file(&db_path);
         let pool = Pool::builder()
@@ -132,10 +130,7 @@ impl MemoryService {
             .max_size(2)
             .build(manager)
             .expect("Failed to create test DB pool");
-        Self {
-            db_path: pb,
-            pool,
-        }
+        Self { db_path: pb, pool }
     }
 
     // ── public API ───────────────────────────────────────────────────
@@ -242,10 +237,16 @@ mod tests {
     fn test_store_and_query() {
         let (svc, dir) = temp_service();
 
-        svc.store(&sample_memory("m1", "The Pythagorean theorem states a\u{00b2}+b\u{00b2}=c\u{00b2}"))
-            .unwrap();
-        svc.store(&sample_memory("m2", "Derivatives measure instantaneous rate of change"))
-            .unwrap();
+        svc.store(&sample_memory(
+            "m1",
+            "The Pythagorean theorem states a\u{00b2}+b\u{00b2}=c\u{00b2}",
+        ))
+        .unwrap();
+        svc.store(&sample_memory(
+            "m2",
+            "Derivatives measure instantaneous rate of change",
+        ))
+        .unwrap();
 
         let all = svc.query("", 10).unwrap();
         assert_eq!(all.len(), 2);
@@ -480,8 +481,12 @@ mod tests {
     fn test_store_with_tags() {
         let (svc, dir) = temp_service();
 
-        svc.store(&sample_memory_with_tags("t1", "Integrals", vec!["calculus", "math"]))
-            .unwrap();
+        svc.store(&sample_memory_with_tags(
+            "t1",
+            "Integrals",
+            vec!["calculus", "math"],
+        ))
+        .unwrap();
 
         let results = svc.query("Integrals", 10).unwrap();
         assert_eq!(results.len(), 1);
@@ -492,10 +497,7 @@ mod tests {
 
     #[test]
     fn test_second_service_same_db_file() {
-        let dir = std::env::temp_dir().join(format!(
-            "mathmate_mem_shared_{}",
-            std::process::id()
-        ));
+        let dir = std::env::temp_dir().join(format!("mathmate_mem_shared_{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
 

@@ -175,7 +175,9 @@ impl std::error::Error for AppError {}
 #[allow(dead_code)] // constructors used as needed by service modules
 impl AppError {
     pub fn auth(msg: impl Into<String>) -> Self {
-        Self::Auth(AuthPayload { message: msg.into() })
+        Self::Auth(AuthPayload {
+            message: msg.into(),
+        })
     }
     pub fn rate_limit(msg: impl Into<String>, retry_after_secs: u32) -> Self {
         Self::RateLimit(RateLimitPayload {
@@ -184,28 +186,46 @@ impl AppError {
         })
     }
     pub fn network(msg: impl Into<String>) -> Self {
-        Self::Network(NetworkPayload { message: msg.into() })
+        Self::Network(NetworkPayload {
+            message: msg.into(),
+        })
     }
     pub fn server(msg: impl Into<String>, status: u16) -> Self {
-        Self::Server(ServerPayload { message: msg.into(), status })
+        Self::Server(ServerPayload {
+            message: msg.into(),
+            status,
+        })
     }
     pub fn validation(msg: impl Into<String>) -> Self {
-        Self::Validation(ValidationPayload { message: msg.into() })
+        Self::Validation(ValidationPayload {
+            message: msg.into(),
+        })
     }
     pub fn not_found(msg: impl Into<String>) -> Self {
-        Self::NotFound(NotFoundPayload { message: msg.into() })
+        Self::NotFound(NotFoundPayload {
+            message: msg.into(),
+        })
     }
     pub fn access_denied(msg: impl Into<String>) -> Self {
-        Self::AccessDenied(AccessDeniedPayload { message: msg.into() })
+        Self::AccessDenied(AccessDeniedPayload {
+            message: msg.into(),
+        })
     }
     pub fn tool(msg: impl Into<String>, tool: impl Into<String>) -> Self {
-        Self::Tool(ToolPayload { message: msg.into(), tool: tool.into() })
+        Self::Tool(ToolPayload {
+            message: msg.into(),
+            tool: tool.into(),
+        })
     }
     pub fn unavailable(msg: impl Into<String>) -> Self {
-        Self::Unavailable(UnavailablePayload { message: msg.into() })
+        Self::Unavailable(UnavailablePayload {
+            message: msg.into(),
+        })
     }
     pub fn internal(msg: impl Into<String>) -> Self {
-        Self::Internal(InternalPayload { message: msg.into() })
+        Self::Internal(InternalPayload {
+            message: msg.into(),
+        })
     }
 }
 

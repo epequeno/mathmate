@@ -460,8 +460,8 @@ mod tests {
         let result = resolve_synapse_binary();
         // The function either finds the binary at a fallback path or returns Err
         // either outcome is fine — this test just verifies it doesn't crash
-        if result.is_err() {
-            assert!(result.unwrap_err().contains("synapse binary not found"));
+        if let Err(err) = result {
+            assert!(err.contains("synapse binary not found"));
         }
         std::env::remove_var("SYNAPSE_BIN");
     }

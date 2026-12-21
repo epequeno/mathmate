@@ -4,6 +4,31 @@ All notable changes to MathMate are tracked here.
 
 ---
 
+## 2026-12-21
+
+### Added
+- `docs/mathmate/00_Project_Management/PiRoam_Adoption_Review.md`: review of Pi Roam and the Earendil Pi family for multiplayer sessions. Recommends a host-owned Rust room server + separate browser guest client, Pi Roam-style roles/capability ticks (Viewer, Participant, Editor, Admin), invite/revocation, ordered shared log with snapshot + `seq` replay and `request_id` idempotency, multi-party tutor attribution/roster prompt, and shared-room memory privacy. Records that Chord/Pi Durable are not adopted as runtime (borrow design; prior 2026-10-08 pi-durable rejection stands), Pi AI/coding-agent SDK/plugins are not adopted, and Radius is an optional transport only. No code changes.
+- `docs/mathmate/00_Project_Management/Roadmap.md`: new proposed Phase 20 (20A–20D) for shared multiplayer sessions — host room server, roles/capability ticks, replay/idempotency, tutor attribution and memory privacy, per-session overrides, teacher interventions/approval, remote transport and snapshot share — gated behind Phase 19 fixes (19D/19F/19H) plus 18A durable turn journal. Subsequent roadmap sections renumbered; deferred "Classroom / collaboration" now links to Phase 20.
+- `docs/mathmate/00_Project_Management/AI_Education_Research_Update_2026-12.md`: December 2026 research update (search run 2026-12-21). New evidence since the 2026-09-01 review: math-specific assessment-stratified meta-analysis (open-tool gains \(g=+0.615\) vs closed-resource \(g=-0.010\); passive hint guardrails \(g=-0.038\); productive-friction architectures \(g=+0.100\)/extended \(+0.315\)); Eedi/DeepMind 1,179-student RCT (AI matched human near-transfer, no Star Maths advantage, coverage/gender tradeoffs); Khanmigo two-year and NUMI mastery trials (engagement bottleneck; mastery streak ≠ delayed learning); adversarial answer-leakage studies; misconception-targeted LLM hints (21,692 students); teacher-AI motivation harm; ALEKS 3.2M-interaction offloading analysis; umbrella review of 53 meta-analyses (assisted vs unassisted effects shrink). Maps implications to 17B–17E, 18B/18C/18E, and Phase 20. No code changes; links added from README, Roadmap, and Home.
+- `docs/mathmate/00_Project_Management/Roadmap.md`: incorporated the December 2026 findings into Phase 17B–17E (enforced per-turn help ceiling, embedded post-mistake hints, over-blocking budget, mastery evidence per ADR-0001, misconception-targeted hints, support adaptation over difficulty, closed-resource/delayed checks + calibration, deterministic answer-leakage guard and adversarial/over-help tests, fallibility cue test), 18B/18C/18E (misconception-aware mistake bank, unassisted/delayed mastery evidence, learning-process telemetry), and Phase 20B–20D (role-scoped process-data privacy, structured peer/teacher pairing, human-on-the-loop teacher tools, motivation/confidence/affect checks, equity evaluation). Also aligned 17C's mastery schema wording with ADR-0001.
+
+### Changed
+- **Testing/build audit and dependency security pass (2026-12-21).** See `docs/mathmate/00_Project_Management/Testing_Audit_2026-12.md`.
+- Frontend: ran `npm audit fix` + `npm update`; bumped `happy-dom` to `^21.0.4` and `katex` to `^0.18.10` (fixes high/low advisories; `0.19.x` is outside `marked-katex-extension`'s `<0.19` peer range). `npm audit` now reports 0 vulnerabilities.
+- Rust: ran `cargo update`; bumped `lopdf` 0.34 → 0.42, `rusqlite` 0.31 → 0.43, and `r2d2_sqlite` 0.24 → 0.38 to clear remaining advisories. `cargo audit` now reports 0 vulnerabilities (two unmaintained-crate warnings remain: `chrono`, `ttf-parser`). Tauri generated schemas refreshed by the rebuild.
+- Verification: `npm test` 272 passed; `npm run build` passes; `cargo check` passes; `cargo test` 178 passed, 1 ignored.
+
+### Changed (follow-up warning/deprecation cleanup)
+- Frontend: bumped `marked` 15 → 18.4.2 and `marked-katex-extension` 5.1.4 → 5.1.13; resolved all Vite duplicate dynamic/static import warnings by making imports static; removed the `vaultStore` → `projectStore` circular passthrough by having `VaultPage` call `useProjectStore` directly; documented Vite `chunkSizeWarningLimit: 5000` for Plotly's lazy chunk. `npm run build` is now warning-free.
+- Rust: bumped `lopdf` 0.42 → 0.48 (clears the unmaintained `ttf-parser` warning); removed `meval 0.2.0` (clears the `nom 1.2.4` future-incompatibility warning) and added internal `tools/math_expr.rs` evaluator with 3 tests for `calculate`/`graph`; fixed remaining clippy warnings and ran `cargo fmt` across Rust sources.
+- Verification after cleanup: `npm test` 272 passed; `npm run build` clean; `npm audit` 0 vulnerabilities; `cargo check` clean; `cargo test` 181 passed / 1 ignored; `cargo clippy --all-targets` clean; `cargo fmt --check` clean; `cargo audit` 0 vulnerabilities (one unmaintained warning: `chrono`, also pulled by `lopdf`).
+
+### Fixed
+- `textbook_catalog.rs`: replaced the stale `test_known_entries_have_pdfs` assertion with `test_entries_have_download_url` (accepts HTML/free-online entries with no PDF) and added `test_html_only_entry_reports_no_pdf`.
+- `tools/graph.rs`: replaced approximate `6.283185` test literal with `std::f64::consts::TAU` (fixes deny-by-default clippy error).
+
+---
+
 ## 2026-10-08
 
 ### Added
