@@ -30,7 +30,7 @@
     "dompurify": "^3.4.7",
     "katex": "^0.16.11",
     "lucide-react": "^1.17.0",
-    "marked": "^15.0.7",
+    "marked": "^18.4.2",
     "marked-katex-extension": "^5.1.4",
     "mathjs": "^15.2.0",
     "pdfjs-dist": "^6.5.438",
