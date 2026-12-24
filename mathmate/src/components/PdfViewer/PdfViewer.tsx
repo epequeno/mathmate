@@ -20,6 +20,8 @@ interface PdfViewerProps {
   textbookTitle?: string;
   onCapture: (base64: string, mime: string) => void;
   onError: (msg: string | null) => void;
+  /** Called with selected PDF text and the current page when quoting to chat */
+  onQuote?: (text: string, pageNumber: number) => void;
 }
 
 // ── Local storage helpers ──────────────────────────────────────────────────
@@ -81,12 +83,14 @@ export default function PdfViewer({
   textbookTitle,
   onCapture,
   onError,
+  onQuote,
 }: PdfViewerProps) {
   const initialPage = projectId ? loadPersisted(projectId, "page", 1) : 1;
   const initialScale = projectId ? loadPersisted(projectId, "zoom", 1.0) : 1.0;
 
   const {
     canvasRef,
+    textLayerRef,
     pdfDocument,
     numPages,
     pageNumber,
@@ -127,14 +131,12 @@ export default function PdfViewer({
   const handleZoomIn = useCallback(() => { fitWidthRef.current = false; zoomIn(); }, [zoomIn]);
   const handleZoomOut = useCallback(() => { fitWidthRef.current = false; zoomOut(); }, [zoomOut]);
 
-  // ── Region selection ──
-  const {
-    overlayRef,
-    dragging,
-    selectionRect,
-    captureSelection,
-    overlayHandlers,
-  } = usePdfRegionSelect({ canvasRef, disabled: rendering || loading, onCapture });
+  // ── Region capture ──
+  const { overlayRef, captureSelection } = usePdfRegionSelect({
+    canvasRef,
+    disabled: rendering || loading,
+    onCapture,
+  });
 
   // ── Textbook indexing ──
   const indexer = useTextbookIndexer({
@@ -148,6 +150,52 @@ export default function PdfViewer({
   const [showBookmarks, setShowBookmarks] = useState(false);
   const [captureMode, setCaptureMode] = useState(false);
   const [captureBox, setCaptureBox] = useState({ left: 80, top: 80, width: 320, height: 220 });
+  const [quote, setQuote] = useState<{ text: string; left: number; top: number } | null>(null);
+
+  useEffect(() => {
+    const updateQuote = () => {
+      const selection = window.getSelection();
+      const textLayer = textLayerRef.current;
+      if (captureMode || !selection || selection.rangeCount === 0 || selection.isCollapsed || !textLayer) {
+        setQuote(null);
+        return;
+      }
+      const range = selection.getRangeAt(0);
+      if (!textLayer.contains(range.commonAncestorContainer)) {
+        setQuote(null);
+        return;
+      }
+      const text = selection.toString().trim();
+      if (!text) {
+        setQuote(null);
+        return;
+      }
+      const rect = range.getBoundingClientRect();
+      const left = Math.max(80, Math.min(window.innerWidth - 80, rect.left + rect.width / 2));
+      const below = rect.bottom + 8;
+      const top = below > window.innerHeight - 48 ? Math.max(8, rect.top - 44) : below;
+      setQuote((prev) =>
+        prev && prev.text === text && prev.left === left && prev.top === top
+          ? prev
+          : { text, left, top },
+      );
+    };
+
+    document.addEventListener("selectionchange", updateQuote);
+    window.addEventListener("resize", updateQuote);
+    return () => {
+      document.removeEventListener("selectionchange", updateQuote);
+      window.removeEventListener("resize", updateQuote);
+    };
+  }, [captureMode, textLayerRef]);
+
+  // Entering capture mode, switching pages, or zooming rebuilds what is under
+  // the pointer; drop any lingering text selection so it cannot go stale.
+  useEffect(() => {
+    window.getSelection()?.removeAllRanges();
+    setQuote(null);
+  }, [captureMode, pageNumber, scale]);
+
   const captureDragRef = useRef<{
     kind: "move" | "resize";
     startX: number;
@@ -159,6 +207,8 @@ export default function PdfViewer({
     const canvas = canvasRef.current;
     const container = containerRef.current;
     if (!canvas) return;
+    window.getSelection()?.removeAllRanges();
+    setQuote(null);
     const canvasRect = canvas.getBoundingClientRect();
     const containerRect = container?.getBoundingClientRect();
     const visibleLeft = containerRect ? Math.max(0, containerRect.left - canvasRect.left) : 0;
@@ -262,15 +312,13 @@ export default function PdfViewer({
         <div ref={containerRef} className={styles.viewerArea}>
           <div className={styles.pageWrapper}>
             <PdfPageCanvas canvasRef={canvasRef} />
+            <div ref={textLayerRef} className={styles.textLayer} />
             <PdfRegionHighlight
               overlayRef={overlayRef}
               captureMode={captureMode}
-              dragging={dragging}
-              selectionRect={selectionRect}
               captureBox={captureBox}
               rendering={rendering}
               loading={loading}
-              overlayHandlers={overlayHandlers}
               captureSelection={captureSelection}
               onCancelCaptureMode={() => setCaptureMode(false)}
               onStartCaptureDrag={onStartCaptureDrag}
@@ -282,12 +330,30 @@ export default function PdfViewer({
         </div>
       </div>
 
+      {/* Quote selection action */}
+      {quote && !captureMode && onQuote && (
+        <button
+          type="button"
+          className={styles.quoteButton}
+          style={{ left: quote.left, top: quote.top }}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => {
+            onQuote(quote.text, pageNumber);
+            window.getSelection()?.removeAllRanges();
+            setQuote(null);
+          }}
+          title="Insert this passage into the chat input"
+        >
+          Quote to chat
+        </button>
+      )}
+
       {/* Capture hint */}
       {pdfUrl && !loading && !rendering && (
         <div className={styles.captureHint}>
           {captureMode
             ? "Move/resize the capture box, then click Take Screenshot."
-            : "Use Capture Region to attach a PDF screenshot to your chat message."}
+            : "Drag to select text, then copy it (⌘C) or quote it to chat. Use Capture Region for a screenshot."}
         </div>
       )}
     </div>

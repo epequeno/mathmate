@@ -1,0 +1,38 @@
+name: Security audit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    # Weekly, Monday 06:30 UTC, so new advisories are caught without a push.
+    - cron: "30 6 * * 1"
+  workflow_dispatch:
+
+jobs:
+  npm-audit:
+    name: npm audit (production deps, high+)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mathmate
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm run audit:js
+
+  cargo-audit:
+    name: cargo audit
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mathmate/src-tauri
+    steps:
+      - uses: actions/checkout@v4
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit
+      - run: cargo audit

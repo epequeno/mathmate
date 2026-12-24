@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState, useCallback } from "react";
-import { getDocument, GlobalWorkerOptions } from "pdfjs-dist";
-import type { PDFDocumentProxy, PDFPageProxy, RenderTask, PDFDocumentLoadingTask } from "pdfjs-dist";
+import { getDocument, GlobalWorkerOptions, TextLayer } from "pdfjs-dist";
+import type {
+  PDFDocumentProxy,
+  PDFPageProxy,
+  PageViewport,
+  RenderTask,
+  PDFDocumentLoadingTask,
+} from "pdfjs-dist";
 
 type PdfOutlineNode = {
   title: string;
@@ -24,6 +30,8 @@ GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
 export interface PdfRenderState {
   /** The canvas element that receives rendered pages */
   canvasRef: React.RefObject<HTMLCanvasElement | null>;
+  /** The overlay container that receives the selectable text layer */
+  textLayerRef: React.RefObject<HTMLDivElement | null>;
   /** The pdf.js document proxy, once loaded (null before/after) */
   pdfDocument: PDFDocumentProxy | null;
   /** Total number of pages in the document */
@@ -135,10 +143,28 @@ export function usePdfRenderer(
   initialScale = 1.0,
 ): PdfRenderState {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const textLayerRef = useRef<HTMLDivElement | null>(null);
   const loadingTaskRef = useRef<PDFDocumentLoadingTask | null>(null);
   const docRef = useRef<PDFDocumentProxy | null>(null);
   const renderTokenRef = useRef(0);
   const pendingRenderRef = useRef<RenderTask | null>(null);
+  const textLayerTaskRef = useRef<TextLayer | null>(null);
+
+  // Cancel any in-flight text layer and clear its DOM. Called before every
+  // re-render (page/zoom change) and when the document is swapped or unmounted.
+  const clearTextLayer = useCallback(() => {
+    const task = textLayerTaskRef.current;
+    textLayerTaskRef.current = null;
+    if (task) {
+      try {
+        task.cancel();
+      } catch {
+        // Already finished
+      }
+    }
+    const container = textLayerRef.current;
+    if (container) container.replaceChildren();
+  }, []);
 
   const [numPages, setNumPages] = useState(0);
   const [pageNumber, setPageNumber] = useState(initialPage);
@@ -254,15 +280,49 @@ export function usePdfRenderer(
     return () => {
       cancelled = true;
       setPdfDocumentState(null);
+      clearTextLayer();
       if (loadingTaskRef.current) {
         loadingTaskRef.current.destroy().catch(() => {});
         loadingTaskRef.current = null;
       }
       docRef.current = null;
     };
-  }, [pdfUrl]);
+  }, [pdfUrl, clearTextLayer]);
+
+  useEffect(() => () => clearTextLayer(), [clearTextLayer]);
 
   // ── Page rendering ────────────────────────────────────────
+
+  const renderTextLayer = useCallback(
+    async (
+      page: PDFPageProxy,
+      viewport: PageViewport,
+      renderScale: number,
+      token: number,
+    ): Promise<void> => {
+      const container = textLayerRef.current;
+      if (!container) return;
+      try {
+        const textContent = await page.getTextContent();
+        if (token !== renderTokenRef.current) return;
+        // pdf.js sizes and lays out the text layer from these CSS variables.
+        container.style.setProperty("--scale-factor", String(renderScale));
+        const task = new TextLayer({
+          textContentSource: textContent,
+          container,
+          viewport,
+        });
+        textLayerTaskRef.current = task;
+        await task.render();
+      } catch (err) {
+        // AbortException is expected when a newer render cancels this one.
+        if ((err as Error)?.name !== "AbortException") {
+          console.warn("Failed to render PDF text layer:", err);
+        }
+      }
+    },
+    [],
+  );
 
   const renderPage = useCallback(
     (pageNum: number, renderScale: number) => {
@@ -272,6 +332,9 @@ export function usePdfRenderer(
 
       // Bump render token
       const token = ++renderTokenRef.current;
+
+      // Drop the previous page's text layer so stale glyphs cannot be selected.
+      clearTextLayer();
 
       // Cancel any pending render
       if (pendingRenderRef.current) {
@@ -318,13 +381,15 @@ export function usePdfRenderer(
           });
           pendingRenderRef.current = renderTask;
 
-          return renderTask.promise.then(() => {
+          return renderTask.promise.then(async () => {
             if (token !== renderTokenRef.current) {
-              // Stale render — ignore
+              page.cleanup();
               return;
             }
             pendingRenderRef.current = null;
             setRendering(false);
+            // The text layer reads page fonts/content, so clean up afterwards.
+            await renderTextLayer(page, viewport, renderScale, token);
             page.cleanup();
           });
         })
@@ -338,7 +403,7 @@ export function usePdfRenderer(
           setRendering(false);
         });
     },
-    [],
+    [clearTextLayer, renderTextLayer],
   );
 
   // Trigger re-render when page, scale, or document version changes.
@@ -387,6 +452,7 @@ export function usePdfRenderer(
 
   return {
     canvasRef,
+    textLayerRef,
     pdfDocument: pdfDocumentState,
     numPages,
     pageNumber,

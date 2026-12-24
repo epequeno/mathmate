@@ -118,6 +118,7 @@ The chat UI is rebuilt around a **segment-based timeline** model. Every assistan
   - 2026-06-09: Fixed HiDPI pdf.js canvas scaling so zoom/Fit Width re-render the actual page width rather than only resizing the viewport/container.
   - 2026-06-09: Added embedded PDF bookmark navigation and explicit validated page-jump controls.
   - 2026-06-09: Added in-memory PDF Blob/document caching for faster Book tab revisits and replaced fragile drag capture with an explicit movable/resizable Capture Region box.
+  - 2026-12-24: Text selection — a PDF.js text layer sits over the rendered page. Drag selects text (native ⌘C copy) with a **Quote to chat** button that inserts the passage into the chat input; region capture is now exclusively through the Capture Region box.
 - [x] **Free Textbook Initiative**: Community-indexed collection of open-source math texts ([`Implementation_FreeTextbooks.md`](../archive/Implementation_FreeTextbooks.md))
   - 2026-06-09: Phase 1 complete — 25-entry static catalog, Rust module with download, catalog dialog UI, Project Settings integration. See dev log for details.
 - [x] **Textbook Content Integration**: Full-text search + agent-proactive retrieval powered by pdf.js text extraction and keyword indexing. ([`Implementation_TextbookContentIntegration.md`](../archive/Implementation_TextbookContentIntegration.md))

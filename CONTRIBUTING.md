@@ -30,6 +30,9 @@ The app window launches with hot-reload on both frontend and Rust changes.
 | `npm run test` | Frontend unit tests (Vitest) |
 | `cargo check` | Rust type check (run from `src-tauri/`) |
 | `cargo test` | Rust unit tests (run from `src-tauri/`) |
+| `npm run audit:js` | `npm audit` for all deps (prod + dev), fails on high/critical advisories |
+| `npm run audit:rust` | `cargo audit` against `src-tauri/Cargo.lock` (needs `cargo install cargo-audit`) |
+| `npm run audit` | Both audits |
 
 ### Pre-build checks
 
@@ -40,7 +43,20 @@ The app window launches with hot-reload on both frontend and Rust changes.
 - `check-no-raw-invoke` — frontend uses typed API wrappers, not raw `invoke()`
 - `check-ts-types` — generated TS types are in sync with Rust (`ts-rs`)
 
-Run any check individually with `npm run lint:<name>`.
+ Run any check individually with `npm run lint:<name>`.
+
+### Dependency security checks
+
+Dependency advisories are not caught by unit tests. They run in
+[`.github/workflows/security-audit.yml`](.github/workflows/security-audit.yml)
+on pushes to `main`, pull requests, and weekly; Dependabot
+([`.github/dependabot.yml`](.github/dependabot.yml)) opens PRs for npm, Cargo,
+and GitHub Actions. Run locally before changing dependencies:
+
+```bash
+npm run audit:js     # npm audit --audit-level=high (from mathmate/)
+npm run audit:rust   # cargo audit (from mathmate/)
+```
 
 ## Architecture
 
@@ -69,7 +85,8 @@ Read [AGENTS.md](AGENTS.md) for the full architecture map and conventions.
 3. `cargo test` passes if you changed Rust logic.
 4. `npm run test` passes if you changed frontend logic.
 5. No secrets, API keys, or local config committed.
-6. Update `docs/mathmate/CHANGELOG.md` and dev logs if behavior changed (see `docs/mathmate/CHANGELOG_TEMPLATE.md`).
+6. `npm run audit:js` passes; `npm run audit:rust` reports no new advisories.
+7. Update `docs/mathmate/CHANGELOG.md` and dev logs if behavior changed (see `docs/mathmate/CHANGELOG_TEMPLATE.md`).
 
 ## Docs
 

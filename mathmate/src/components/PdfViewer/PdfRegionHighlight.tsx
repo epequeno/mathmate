@@ -1,18 +1,9 @@
-import type { SelectionRect } from "../../hooks/usePdfRegionSelect";
-
 interface PdfRegionHighlightProps {
   overlayRef: React.RefObject<HTMLDivElement | null>;
   captureMode: boolean;
-  dragging: boolean;
-  selectionRect: SelectionRect | null;
   captureBox: { left: number; top: number; width: number; height: number };
   rendering: boolean;
   loading: boolean;
-  overlayHandlers: {
-    onPointerDown: (e: React.PointerEvent) => void;
-    onPointerMove: (e: React.PointerEvent) => void;
-    onPointerUp: (e: React.PointerEvent) => void;
-  };
   captureSelection: (rect: { left: number; top: number; width: number; height: number }) => void;
   onCancelCaptureMode: () => void;
   onStartCaptureDrag: (e: React.PointerEvent, kind: "move" | "resize") => void;
@@ -24,12 +15,9 @@ interface PdfRegionHighlightProps {
 export function PdfRegionHighlight({
   overlayRef,
   captureMode,
-  dragging,
-  selectionRect,
   captureBox,
   rendering,
   loading,
-  overlayHandlers,
   captureSelection,
   onCancelCaptureMode,
   onStartCaptureDrag,
@@ -45,28 +33,13 @@ export function PdfRegionHighlight({
       style={{
         position: "absolute",
         inset: 0,
-        cursor: captureMode ? "default" : dragging ? "crosshair" : disabled ? "default" : "crosshair",
+        // The text layer underneath owns pointer input while reading; the
+        // overlay only intercepts events during explicit region capture.
+        pointerEvents: captureMode ? "auto" : "none",
+        cursor: captureMode ? "default" : disabled ? "default" : "text",
         zIndex: 10,
       }}
-      {...(!captureMode ? overlayHandlers : {})}
     >
-      {/* Selection rectangle visual (non-capture mode) */}
-      {!captureMode && selectionRect && (
-        <div
-          style={{
-            position: "absolute",
-            left: selectionRect.left,
-            top: selectionRect.top,
-            width: selectionRect.width,
-            height: selectionRect.height,
-            border: "2px dashed rgba(59,130,246,0.8)",
-            background: "rgba(59,130,246,0.1)",
-            pointerEvents: "none",
-            borderRadius: 2,
-          }}
-        />
-      )}
-
       {/* Capture mode overlay */}
       {captureMode && (
         <div style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.18)" }}>

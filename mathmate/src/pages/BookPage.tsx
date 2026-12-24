@@ -128,6 +128,23 @@ export default function BookPage() {
     }
   }, []);
 
+  // ── Quote selected PDF text into the chat input ──
+
+  const handleQuote = useCallback(
+    (text: string, pageNumber: number) => {
+      const quoted = text
+        .split(/\r?\n/)
+        .map((line) => `> ${line}`)
+        .join("\n");
+      const source = currentProject?.name ?? "Textbook";
+      const block = `${quoted}\n> — ${source}, p. ${pageNumber}`;
+      const current = useChatStore.getState().inputText;
+      useChatStore.getState().setInputText(current ? `${current}\n\n${block}` : block);
+      navigate("/chat");
+    },
+    [currentProject?.name, navigate],
+  );
+
   // Clear transient messages
   useEffect(() => {
     if (capturedMsg) {
@@ -172,7 +189,7 @@ export default function BookPage() {
             color: "var(--color-text-tertiary)",
           }}
         >
-          Set a textbook PDF in Project Settings to browse and capture regions directly in MathMate.
+          Set a textbook PDF in Project Settings to read, select text, and capture regions in MathMate.
         </div>
         {openProjectSettings && (
           <button
@@ -368,6 +385,7 @@ export default function BookPage() {
         textbookId={textbookId ?? undefined}
         onCapture={handleCapture}
         onError={handleError}
+        onQuote={handleQuote}
       />
     </div>
   );

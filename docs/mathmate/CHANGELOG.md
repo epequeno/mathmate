@@ -4,6 +4,23 @@ All notable changes to MathMate are tracked here.
 
 ---
 
+## 2026-12-24
+
+### Added
+- **PDF text selection** in the Book tab: pages now carry a pdf.js text layer, so dragging selects textbook text and ⌘C copies it. Selecting text shows a **Quote to chat** button that inserts the passage (with page citation) into the chat input and navigates to Chat.
+- **Dependency security checks**: `npm run audit:js` (`npm audit --audit-level=high`, prod + dev), `npm run audit:rust` (`cargo audit`), a weekly/PR GitHub Actions workflow, and Dependabot for npm, Cargo, and GitHub Actions.
+
+### Changed
+- Dragging on a PDF page now selects text instead of taking a screenshot. Screenshots remain available through the **Capture Region** box (Take Screenshot).
+- Upgraded `pdfjs-dist` 6.0.227 → 6.5.438 and refreshed the bundled worker (`public/pdf.worker.min.mjs`). This closes GHSA-hq66-cqwq-w95j / CVE-2026-16633 (arbitrary JS execution on a malicious PDF, patched in 6.2.108).
+- `npm audit fix` upgraded `dompurify` 3.4.7 → 3.5.2, `react-router-dom` 7.15.1 → 7.18.8 (with `react-router`), and `marked-katex-extension` 5.1.9 → 5.1.13, clearing all high/moderate npm advisories. One low advisory remains in `katex` (fix requires 0.19, which `marked-katex-extension` does not support yet).
+- Fixed all 16 `cargo audit` advisories: `lopdf` 0.34 → 0.48, `rusqlite` 0.31 → 0.43 with `r2d2_sqlite` 0.24 → 0.38 (lifts `libsqlite3-sys` 0.28 → 0.40), `plist` 1.9 → 1.11 (lifts `quick-xml` 0.39 → 0.42), plus lockfile updates for `h2`, `serde_json`, `cookie`, `crossbeam-epoch`, `url`, `rustls`, and `rustls-webpki`.
+- Cleared all high npm findings including dev tooling (`npm audit fix` + `happy-dom` 20.9 → 21.0.4 for its dev-test vulnerabilities): `vite` 6.4.6, `vitest` 4.1.12, `ws`, `postcss`, `nanoid`, `browserslist`, `source-map-js`, `semver`, `@vitest/mocker`, `baseline-browser-mapping` updated. Only the low `katex` advisory remains.
+- Cleared 5 Rust warning-crate advisories via lockfile updates: `anyhow` 1.0.105, `rustix` 1.1.7, `tokio` 1.55.0, `chacha20` 0.10.2, `pin-project-lite` 0.2.19.
+- Upgraded the Tauri stack to clear the remaining Linux-only `glib`/`tao` warnings and drop `proc-macro-error`/`unic-*`: Rust `tauri` 2.11.2 → 2.13.1 (`tauri-build` 2.8.1, `tauri-runtime-wry` 2.14.0 → gtk 0.19 / glib 0.22.11 / tao 0.38, `tauri-plugin` 2.8.1, `tauri-plugin-dialog` 2.9.0, `tauri-plugin-fs` 2.8.0, `tauri-plugin-shell` 2.6.0); JS `@tauri-apps/api` 2.13.0, `@tauri-apps/cli` 2.13.1, `@tauri-apps/plugin-dialog` 2.9.0, `@tauri-apps/plugin-fs` 2.8.0, `@tauri-apps/plugin-shell` 2.6.0. Remaining `cargo audit` warning (1): unmaintained `chrono` (direct dependency).
+
+---
+
 ## 2026-10-08
 
 ### Added
