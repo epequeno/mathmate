@@ -28,7 +28,7 @@
     "@tauri-apps/plugin-fs": "^2.8.0",
     "@tauri-apps/plugin-shell": "^2.6.0",
     "dompurify": "^3.4.7",
-    "katex": "^0.16.11",
+    "katex": "^0.19.1",
     "lucide-react": "^1.17.0",
     "marked": "^15.0.7",
     "marked-katex-extension": "^5.1.4",
