@@ -27,7 +27,7 @@ base64 = "0.22"
 walkdir = "2"
 rusqlite = { version = "0.43", features = ["bundled"] }
 dotenvy = "0.15"
-reqwest = { version = "0.12", features = ["blocking", "json"] }
+reqwest = { version = "0.13", features = ["blocking", "json"] }
 meval = "0.2"
 lopdf = "0.48"
 indexmap = "2"
