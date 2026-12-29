@@ -4,6 +4,14 @@ All notable changes to MathMate are tracked here.
 
 ---
 
+## 2026-12-29
+
+### Added
+- **Free textbook source links** in the Open textbooks page and the Settings catalog modal: Abakcus, AIM Open Textbook Initiative, Open Textbook Library, Open Access Texts, PreTeXt Catalog, LibreTexts, OpenStax and Universal Open Textbook Initiative (`src/lib/textbookSources.ts`, `src/components/FreeTextbookSources.tsx`). All eight URLs verified HTTP 200.
+- **Abakcus coverage re-check:** live list (124 titles) vs 142-entry catalog — 104 present (81 added 2026-11-19 + 23 already present), 20 intentionally omitted with reasons, 0 new titles. Details in [`Textbook_Catalog_Backlog.md`](00_Project_Management/Textbook_Catalog_Backlog.md).
+
+---
+
 ## 2026-12-24
 
 ### Added (PDF text selection & dependency security checks)

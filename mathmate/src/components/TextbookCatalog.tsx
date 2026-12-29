@@ -6,6 +6,7 @@ import { subjectLabel, subjectColor } from "../lib/textbookLicenses";
 import { useProjectStore } from "../stores/projectStore";
 import TextbookCatalogCard from "./TextbookCatalogCard";
 import TextbookDetailsPanel from "./TextbookDetailsPanel";
+import { FreeTextbookSources } from "./FreeTextbookSources";
 import { Search, X, Download, CheckCircle, AlertTriangle, Loader2 } from "lucide-react";
 
 interface TextbookCatalogProps {
@@ -422,6 +423,8 @@ export default function TextbookCatalog({ onClose }: TextbookCatalogProps) {
             </div>
           )}
         </div>
+
+        <FreeTextbookSources compact />
       </div>
 
       {/* Textbook details panel overlay */}

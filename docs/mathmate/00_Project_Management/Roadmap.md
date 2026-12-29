@@ -358,7 +358,7 @@ Long-standing items carried from Phase 11 Priority 5. They interlock with 17C/18
 - [ ] **Memory Sanitization**: write-side injection/exfiltration policy ([`Implementation_AgentMemory_PhaseD_SafetySanitization.md`](../archive/Implementation_AgentMemory_PhaseD_SafetySanitization.md)). Retrieval-side isolation shipped as security item 7; confirm what remains before starting.
 - [ ] **Provider settings are not sent**: `max_tokens` / `temperature` are editable in Settings but never reach the provider — recorded in [`OpenWebUI_Adoption_Review.md`](OpenWebUI_Adoption_Review.md). Small, user-visible; candidate to pull forward.
 - [ ] **Open WebUI adoption candidates**: cache-stable prompt assembly, non-destructive input queue during streaming, provider-aware reasoning replay, model-managed memory tools, session content search, task-model titles, MCP generalisation, tool-output trust framing, Mermaid rendering (stretch). Evidence: [`OpenWebUI_Adoption_Review.md`](OpenWebUI_Adoption_Review.md).
-- [x] **Textbook catalog expansion**: Abakcus list mined 2026-11-19 — 81 entries added (61 → 142), 20 dropped with reasons, 23 already present. Source queue and outcome in [`Textbook_Catalog_Backlog.md`](Textbook_Catalog_Backlog.md).
+- [x] **Textbook catalog expansion**: Abakcus list mined 2026-11-19 — 81 entries added (61 → 142), 20 dropped with reasons, 23 already present. Source queue and outcome in [`Textbook_Catalog_Backlog.md`](Textbook_Catalog_Backlog.md). Re-checked 2026-12-29 (124 titles: 104 cataloged, 20 intentionally omitted, 0 new); Open textbooks and catalog modal now link Abakcus plus seven other free-textbook lists.
 
 ## 7. Structural & performance
 

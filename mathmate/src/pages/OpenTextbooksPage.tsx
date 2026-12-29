@@ -7,6 +7,7 @@ import { subjectLabel } from "../lib/textbookLicenses";
 import { useProjectStore } from "../stores/projectStore";
 import { toAppError } from "../lib/error";
 import { bookTitleFromPath, coverColor, formatBytes } from "../lib/format";
+import { FreeTextbookSources } from "../components/FreeTextbookSources";
 
 const SUBJECTS = [
   "all",
@@ -132,9 +133,14 @@ export default function OpenTextbooksPage() {
               Free, open-access books · {projects.filter((p) => p.textbook_path).length} already in your library
             </span>
           </div>
-          <button type="button" className="link" onClick={() => navigate("/library")}>
-            Library →
-          </button>
+          <div className="page-actions">
+            <a className="link-muted" href="#free-textbook-lists">
+              More free lists
+            </a>
+            <button type="button" className="link" onClick={() => navigate("/library")}>
+              Library →
+            </button>
+          </div>
         </div>
 
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
@@ -301,6 +307,8 @@ export default function OpenTextbooksPage() {
             })}
           </div>
         )}
+
+        <FreeTextbookSources />
       </div>
     </div>
   );

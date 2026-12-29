@@ -26,6 +26,7 @@ Entry point for the MathMate development vault. **Planned work lives in exactly 
 
 ## Development Logs
 Recent entries — full history in `03_Dev_Logs/`:
+- [[2026-12-29]] — free-textbook source links; Abakcus list vs catalog coverage re-check
 - [[2026-12-24]] — UI extension registry spike (component tokens + slots; drop-in contributions)
 - [[2026-12-21]] — Pi Roam adoption review; AI education research update; testing/build audit + dependency security pass
 - [[2026-10-31]] — DeepTutor adoption review

@@ -39,7 +39,7 @@
 .icon-btn.active { background: var(--color-accent-soft); color: var(--color-accent); }
 .link { color: var(--color-accent); background: none; border: 0; padding: 0; font-size: 13px; font-weight: 500; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; }
 .link:hover { text-decoration: underline; }
-.link-muted { color: var(--color-ink-muted); background: none; border: 0; padding: 0; font-size: 12px; font-weight: 500; display: inline-flex; align-items: center; gap: 5px; }
+.link-muted { color: var(--color-ink-muted); background: none; border: 0; padding: 0; font-size: 12px; font-weight: 500; display: inline-flex; align-items: center; gap: 5px; text-decoration: none; }
 .link-muted:hover { color: var(--color-ink); }
 
 /* Chips / badges / boxes */
