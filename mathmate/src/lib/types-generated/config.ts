@@ -4,6 +4,8 @@ export type AppConfig = { latex: LaTeXConfig, synapse: SynapseConfig, chat: Chat
 
 export type AppConfigModels = { providers: Array<ProviderConfig>, };
 
+export type BookViewState = { page: number, zoom: number, };
+
 export type ChatConfig = { system_prompt: string | null, max_tokens: number | null, temperature: number | null, safety_mode: string | null, safety_min_trust: number | null, safety_max_total_bytes: number | null, };
 
 export type LaTeXConfig = { engine: string, };
@@ -12,6 +14,8 @@ export type ProviderConfig = { name: string, enabled: boolean, env_key: string |
 
 export type SynapseConfig = { vaults: Array<VaultConfig> | null, study_log_path: string | null, };
 
-export type UIConfig = { font_size: number | null, };
+export type ReadingDeskPrefs = { approach: string | null, depth: string | null, reveal_one_hint: boolean | null, hints_after_attempt: boolean | null, show_reasoning: boolean | null, use_recent_context: boolean | null, practice_mode: string | null, notes_policy: string | null, save_history: boolean | null, default_zoom: string | null, pdf_dark_treatment: boolean | null, };
+
+export type UIConfig = { font_size: number | null, theme: string | null, disabled_plugins: Array<string>, migration_banner_dismissed: boolean, book_positions: { [key in string]?: BookViewState }, reading_desk: ReadingDeskPrefs | null, };
 
 export type VaultConfig = { name: string, path: string, };

@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { Config } from "../lib/api";
+import { updateUiConfig as persistUiConfig } from "../lib/configPersistence";
 import type { ModelCatalog, ModelCatalogEntry } from "../lib/types";
 import { toAppError } from "../lib/error";
 
@@ -16,13 +17,6 @@ export function applyTheme(theme: "system" | "light" | "dark") {
   }
 }
 
-// Apply persisted theme immediately on module load (before first React render)
-// so there's no flash of unstyled content.
-{
-  const stored = localStorage.getItem("mathmate-theme") as "system" | "light" | "dark" | null;
-  if (stored) applyTheme(stored);
-}
-
 export interface ProviderConfig {
   name: string;
   enabled: boolean;
@@ -34,9 +28,37 @@ export interface ProviderConfig {
   fetch_models: boolean;
 }
 
+export interface BookViewState {
+  page: number;
+  zoom: number;
+}
+
+export interface ReadingDeskPrefs {
+  approach?: string | null;
+  depth?: string | null;
+  reveal_one_hint?: boolean | null;
+  hints_after_attempt?: boolean | null;
+  show_reasoning?: boolean | null;
+  use_recent_context?: boolean | null;
+  practice_mode?: string | null;
+  notes_policy?: string | null;
+  save_history?: boolean | null;
+  default_zoom?: string | null;
+  pdf_dark_treatment?: boolean | null;
+}
+
+export interface UIConfig {
+  font_size?: number | null;
+  theme?: "system" | "light" | "dark" | null;
+  disabled_plugins?: string[] | null;
+  migration_banner_dismissed?: boolean | null;
+  book_positions?: Record<string, BookViewState> | null;
+  reading_desk?: ReadingDeskPrefs | null;
+}
+
 export interface AppConfig {
   latex: { engine: string };
-  synapse: { vaults?: { name: string; path: string }[]; study_log_path?: string };
+  synapse: { vaults?: { name: string; path: string }[] | null; study_log_path?: string | null };
   chat?: {
     system_prompt?: string;
     max_tokens?: number;
@@ -44,8 +66,8 @@ export interface AppConfig {
     safety_mode?: string;
     safety_min_trust?: number;
     safety_max_total_bytes?: number;
-  };
-  ui?: { font_size?: number };
+  } | null;
+  ui?: UIConfig | null;
 }
 
 interface ConfigState {
@@ -61,9 +83,11 @@ interface ConfigState {
   // Phase 12C: Feature flag for timeline UI
   timelineEnabled: boolean;
   setTimelineEnabled: (v: boolean) => void;
-  // Theme preference (persisted to localStorage)
+  // Theme preference (persisted in ~/.mathmate/config.json)
   theme: "system" | "light" | "dark";
   setTheme: (theme: "system" | "light" | "dark") => void;
+  /** Merge a patch into config.ui, update the store, and apply theme changes. */
+  updateUiConfig: (patch: Partial<UIConfig>) => Promise<void>;
   loadConfig: () => Promise<void>;
   fetchModelCatalog: (forceRefresh?: boolean) => Promise<void>;
   loadCachedModelCatalog: () => Promise<void>;
@@ -83,12 +107,27 @@ export const useConfigStore = create<ConfigState>((set) => ({
   // Timeline rendering is always enabled — segments are the canonical format.
   timelineEnabled: true,
   setTimelineEnabled: (v: boolean) => set({ timelineEnabled: v }),
-  // Theme preference — read from localStorage on first load, default to system
-  theme: (localStorage.getItem("mathmate-theme") as "system" | "light" | "dark") ?? "system",
-  setTheme: (theme: "system" | "light" | "dark") => {
-    localStorage.setItem("mathmate-theme", theme);
+  // Theme preference — applied from config.ui.theme once the config loads
+  theme: "system",
+  setTheme: (theme) => {
     applyTheme(theme);
     set({ theme });
+    void persistUiConfig({ theme })
+      .then((appConfig) => set({ appConfig }))
+      .catch((err) => console.error("[configStore] Failed to save theme:", err));
+  },
+
+  updateUiConfig: async (patch) => {
+    try {
+      const appConfig = await persistUiConfig(patch);
+      const theme = patch.theme;
+      if (theme === "system" || theme === "light" || theme === "dark") {
+        applyTheme(theme);
+      }
+      set({ appConfig, ...(theme ? { theme } : {}) });
+    } catch (err) {
+      console.error("[configStore] Failed to save UI config:", err);
+    }
   },
 
   loadConfig: async () => {
@@ -102,10 +141,17 @@ export const useConfigStore = create<ConfigState>((set) => ({
       } catch {
         // non-fatal: app config load can fail silently
       }
+      const storedTheme = appConfig?.ui?.theme;
+      const theme: "system" | "light" | "dark" =
+        storedTheme === "light" || storedTheme === "dark" || storedTheme === "system"
+          ? storedTheme
+          : "system";
+      if (appConfig) applyTheme(theme);
       set({
         providers: modelsConfig.providers.filter((p) => p.enabled),
         appConfig,
         loading: false,
+        ...(appConfig ? { theme } : {}),
       });
     } catch (err) {
       console.error("[configStore] Failed to load config:", err);

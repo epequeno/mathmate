@@ -1,566 +1,368 @@
-import { useState, useEffect, useCallback } from "react";
-import { Textbook } from "../lib/api";
-import type { TextbookCatalogEntry } from "../lib/types";
-import { subjectLabel, subjectColor } from "../lib/textbookLicenses";
-import { useProjectStore } from "../stores/projectStore";
-import TextbookCatalogCard from "../components/TextbookCatalogCard";
-import TextbookDetailsPanel from "../components/TextbookDetailsPanel";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { open } from "@tauri-apps/plugin-dialog";
 import {
-  Search,
-  X,
-  CheckCircle,
   AlertTriangle,
-  Loader2,
-  ChevronDown,
+  BookOpen,
+  ChevronRight,
+  FolderOpen,
+  Plus,
+  RefreshCw,
+  Search,
+  Upload,
 } from "lucide-react";
-import { toAppError } from "../lib/error";
-
-/**
- * All subjects, grouped so users see core math first, then olympiad topics.
- * "all" is a virtual filter meaning no subject restriction.
- */
-const CORE_SUBJECTS = [
-  "calculus",
-  "linear-algebra",
-  "algebra",
-  "differential-equations",
-  "discrete-math",
-  "statistics",
-  "probability",
-  "number-theory",
-  "abstract-algebra",
-  "real-analysis",
-  "geometry",
-] as const;
-
-const OLYMPIAD_SUBJECTS = [
-  "olympiad-general",
-  "olympiad-algebra",
-  "olympiad-geometry",
-  "olympiad-number-theory",
-  "olympiad-combinatorics",
-] as const;
-
-const ALL_SUBJECTS = [...CORE_SUBJECTS, ...OLYMPIAD_SUBJECTS, "other"] as const;
+import { useProjectStore } from "../stores/projectStore";
+import { useConfigStore } from "../stores/configStore";
+import { Files, Textbook } from "../lib/api";
+import type { MathProject, TextbookMetadata } from "../lib/types";
+import {
+  bookTitleFromPath,
+  coverColor,
+  formatBytes,
+  formatRelativeTime,
+} from "../lib/format";
+import ProjectSwitcher from "../components/ProjectSwitcher";
 
 export default function LibraryPage() {
+  const navigate = useNavigate();
+  const projects = useProjectStore((s) => s.projects);
   const currentProject = useProjectStore((s) => s.currentProject);
-  const [entries, setEntries] = useState<TextbookCatalogEntry[]>([]);
-  const [loading, setLoading] = useState(true);
+  const createProject = useProjectStore((s) => s.createProject);
+  const updateProject = useProjectStore((s) => s.updateProject);
+  const setCurrentProject = useProjectStore((s) => s.setCurrentProject);
+  const loadProjects = useProjectStore((s) => s.loadProjects);
+  const bookPositions = useConfigStore((s) => s.appConfig?.ui?.book_positions);
+
+  const books = useMemo(() => projects.filter((p) => Boolean(p.textbook_path)), [projects]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [metadata, setMetadata] = useState<TextbookMetadata | null>(null);
+  const [metaLoading, setMetaLoading] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const [confirmRemove, setConfirmRemove] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [search, setSearch] = useState("");
-  const [subjectFilter, setSubjectFilter] = useState<string>("all");
-  const [showAllFilters, setShowAllFilters] = useState(false);
-  const [downloading, setDownloading] = useState<Set<string>>(new Set());
-  const [successMsg, setSuccessMsg] = useState<string | null>(null);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [selectedEntry, setSelectedEntry] = useState<TextbookCatalogEntry | null>(null);
 
-  // Load catalog
+  const selected = books.find((b) => b.id === selectedId) ?? books.find((b) => b.id === currentProject?.id) ?? books[0] ?? null;
+
   useEffect(() => {
-    setLoading(true);
-    setError(null);
-    Textbook.listCatalog()
-      .then((catalog) => {
-        setEntries(catalog);
-        setLoading(false);
-      })
-      .catch((err: unknown) => {
-        setError(toAppError(err).message);
-        setLoading(false);
-      });
-  }, []);
+    if (selected?.id && selected.id !== selectedId) setSelectedId(selected.id);
+  }, [selected?.id]);
 
-  // Filter entries
-  const filtered = entries.filter((entry) => {
-    if (subjectFilter !== "all" && entry.subject !== subjectFilter) return false;
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      const matchesTitle = entry.title.toLowerCase().includes(q);
-      const matchesAuthor = entry.authors.some((a) => a.toLowerCase().includes(q));
-      const matchesSubject = subjectLabel(entry.subject).toLowerCase().includes(q);
-      const matchesDesc = entry.description.toLowerCase().includes(q);
-      const matchesRec = entry.recommended_for?.some((r) =>
-        r.toLowerCase().includes(q),
-      );
-      if (
-        !matchesTitle &&
-        !matchesAuthor &&
-        !matchesSubject &&
-        !matchesDesc &&
-        !matchesRec
-      ) {
-        return false;
-      }
+  useEffect(() => {
+    let cancelled = false;
+    if (!selected?.textbook_path) {
+      setMetadata(null);
+      return;
     }
-    return true;
+    setMetaLoading(true);
+    Textbook.readMetadata(selected.textbook_path)
+      .then((meta) => {
+        if (!cancelled) setMetadata(meta);
+      })
+      .catch(() => {
+        if (!cancelled) setMetadata(null);
+      })
+      .finally(() => {
+        if (!cancelled) setMetaLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selected?.textbook_path]);
+
+  const handleAddFiles = useCallback(async () => {
+    setAdding(true);
+    setError(null);
+    try {
+      const picked = await open({
+        multiple: false,
+        filters: [{ name: "PDF", extensions: ["pdf"] }],
+      });
+      if (typeof picked !== "string") return;
+      let project = currentProject;
+      if (!project) {
+        project = await createProject({ name: bookTitleFromPath(picked) });
+        setCurrentProject(project);
+      }
+      await updateProject({ ...project, textbook_path: picked });
+      await loadProjects();
+      const refreshed = useProjectStore.getState().projects.find((p) => p.id === project.id);
+      if (refreshed) setCurrentProject(refreshed);
+      setSelectedId(project.id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setAdding(false);
+    }
+  }, [currentProject, createProject, setCurrentProject, updateProject, loadProjects]);
+
+  const handleRemove = useCallback(async () => {
+    if (!selected) return;
+    setRemoving(true);
+    try {
+      const next: MathProject = { ...selected, textbook_path: undefined };
+      await updateProject(next);
+      await loadProjects();
+      const refreshed = useProjectStore.getState().projects.find((p) => p.id === selected.id);
+      if (refreshed) setCurrentProject(refreshed);
+      setConfirmRemove(false);
+      setSelectedId(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setRemoving(false);
+    }
+  }, [selected, updateProject, loadProjects, setCurrentProject]);
+
+  const handleReveal = useCallback(async () => {
+    if (!selected?.textbook_path) return;
+    try {
+      await Files.openPath(selected.textbook_path, selected.id, false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  }, [selected]);
+
+  const handleRescan = useCallback(() => {
+    void loadProjects();
+    if (selected?.textbook_path) {
+      void Textbook.readMetadata(selected.textbook_path).then(setMetadata).catch(() => {});
+    }
+  }, [loadProjects, selected?.textbook_path]);
+
+  const visibleBooks = books.filter((book) => {
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    const title = bookTitleFromPath(book.textbook_path).toLowerCase();
+    return (
+      title.includes(q) ||
+      book.name.toLowerCase().includes(q) ||
+      (book.textbook_path ?? "").toLowerCase().includes(q)
+    );
   });
 
-  // Group by subject for display
-  const subjectGroups = new Map<string, TextbookCatalogEntry[]>();
-  for (const entry of filtered) {
-    const group = subjectGroups.get(entry.subject) ?? [];
-    group.push(entry);
-    subjectGroups.set(entry.subject, group);
-  }
-
-  const handleDownload = useCallback(
-    async (entry: TextbookCatalogEntry) => {
-      if (downloading.has(entry.id)) return;
-
-      setDownloading((prev) => new Set(prev).add(entry.id));
-      setErrorMsg(null);
-      setSuccessMsg(null);
-
-      try {
-        await Textbook.download(entry.id);
-        if (currentProject) {
-          await useProjectStore.getState().loadProjects();
-        }
-        setSuccessMsg(
-          `"${entry.title}" downloaded successfully! Check the Book tab.`,
-        );
-        setTimeout(() => setSuccessMsg(null), 5000);
-      } catch (err: unknown) {
-        setErrorMsg(toAppError(err).message);
-        setTimeout(() => setErrorMsg(null), 8000);
-      } finally {
-        setDownloading((prev) => {
-          const next = new Set(prev);
-          next.delete(entry.id);
-          return next;
-        });
-      }
-    },
-    [downloading, currentProject],
-  );
-
-  // Decide which pills to show (core set + "More" toggle, or all)
-  const visiblePills = showAllFilters ? ALL_SUBJECTS : CORE_SUBJECTS.slice(0, 5);
-  // Only show "More" when there are additional subjects to reveal
-  const hasMore = !showAllFilters;
-
-  // Count subjects that actually have entries (for hiding empty pills)
-  const subjectCounts = new Map<string, number>();
-  for (const entry of entries) {
-    subjectCounts.set(entry.subject, (subjectCounts.get(entry.subject) ?? 0) + 1);
-  }
+  const savedPage = selected ? bookPositions?.[selected.id]?.page ?? 1 : 1;
+  const totalPages = metadata?.page_count ?? 0;
+  const percent = totalPages > 0 ? Math.min(100, Math.round((savedPage / totalPages) * 100)) : 0;
+  const title = selected ? bookTitleFromPath(selected.textbook_path) : "";
 
   return (
-    <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        flex: 1,
-        overflow: "hidden",
-      }}
-    >
-      {/* ── Header ── */}
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          padding: "24px 32px 0",
-          gap: 16,
-          flexShrink: 0,
-        }}
-      >
-        {/* Title row */}
-        <div style={{ display: "flex", alignItems: "baseline", gap: 12 }}>
-          <span
-            style={{
-              fontSize: 22,
-              fontWeight: 700,
-              color: "var(--color-text-primary)",
-              letterSpacing: "-0.02em",
-            }}
-          >
-            Library
-          </span>
-          <span
-            style={{
-              fontSize: 13,
-              color: "var(--color-text-tertiary)",
-            }}
-          >
-            {entries.length} free textbooks
-          </span>
-        </div>
-
-        {/* Search + filter row */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 10,
-            flexWrap: "wrap",
-          }}
-        >
-          {/* Search input */}
-          <div style={{ position: "relative", flex: 1, minWidth: 200 }}>
-            <Search
-              size={14}
-              style={{
-                position: "absolute",
-                left: 10,
-                top: "50%",
-                transform: "translateY(-50%)",
-                color: "var(--color-text-tertiary)",
-                pointerEvents: "none",
-              }}
-            />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search titles, authors, subjects…"
-              style={{
-                width: "100%",
-                padding: "8px 10px 8px 32px",
-                borderRadius: 8,
-                border: "1px solid var(--color-border)",
-                background: "var(--color-surface, var(--color-bg))",
-                color: "var(--color-text-primary)",
-                fontSize: 13,
-                fontFamily: "inherit",
-                outline: "none",
-                boxSizing: "border-box",
-              }}
-            />
-            {search && (
-              <button
-                onClick={() => setSearch("")}
-                style={{
-                  position: "absolute",
-                  right: 8,
-                  top: "50%",
-                  transform: "translateY(-50%)",
-                  background: "none",
-                  border: "none",
-                  cursor: "pointer",
-                  color: "var(--color-text-tertiary)",
-                  display: "flex",
-                  padding: 2,
-                }}
-              >
-                <X size={12} />
-              </button>
-            )}
+    <div className="page">
+      <div className="page-inner">
+        <div className="page-header">
+          <div className="page-title-line">
+            <h1 className="page-title">Library</h1>
+            <span className="page-subtitle">
+              {books.length} {books.length === 1 ? "book" : "books"} in your local library
+            </span>
           </div>
-
-          {/* Subject filter pills */}
-          <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
-            {/* "All" pill */}
-            <button
-              onClick={() => setSubjectFilter("all")}
-              style={{
-                padding: "5px 12px",
-                borderRadius: 6,
-                border:
-                  subjectFilter === "all"
-                    ? "1px solid var(--color-text-primary)"
-                    : "1px solid var(--color-border)",
-                background:
-                  subjectFilter === "all"
-                    ? "var(--color-text-primary)"
-                    : "transparent",
-                color:
-                  subjectFilter === "all"
-                    ? "var(--color-bg)"
-                    : "var(--color-text-secondary)",
-                fontSize: 11,
-                fontWeight: subjectFilter === "all" ? 600 : 500,
-                fontFamily: "inherit",
-                cursor: "pointer",
-                transition: "background 0.1s, border-color 0.1s",
-              }}
-            >
-              All
+          <div className="page-actions">
+            <ProjectSwitcher />
+            <button type="button" className="link-muted" onClick={handleRescan}>
+              <RefreshCw size={13} />
+              Rescan
             </button>
-
-            {visiblePills.map((subj) => {
-              // Skip subjects with no entries
-              if (!subjectCounts.has(subj)) return null;
-              const color = subjectColor(subj);
-              const active = subjectFilter === subj;
-              return (
-                <button
-                  key={subj}
-                  onClick={() => setSubjectFilter(subj)}
-                  style={{
-                    padding: "5px 12px",
-                    borderRadius: 6,
-                    border: active
-                      ? `1px solid ${color}`
-                      : "1px solid var(--color-border)",
-                    background: active ? color : "transparent",
-                    color: active ? "#fff" : color,
-                    fontSize: 11,
-                    fontWeight: active ? 600 : 500,
-                    fontFamily: "inherit",
-                    cursor: "pointer",
-                    transition: "background 0.1s, border-color 0.1s",
-                  }}
-                >
-                  {subjectLabel(subj)}
-                </button>
-              );
-            })}
-
-            {hasMore && (
-              <button
-                onClick={() => setShowAllFilters(true)}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 3,
-                  padding: "5px 12px",
-                  borderRadius: 6,
-                  border: "1px solid var(--color-border)",
-                  background: "transparent",
-                  color: "var(--color-text-tertiary)",
-                  fontSize: 11,
-                  fontWeight: 500,
-                  fontFamily: "inherit",
-                  cursor: "pointer",
-                }}
-              >
-                More
-                <ChevronDown size={10} />
-              </button>
-            )}
+            <button type="button" className="btn btn-primary" onClick={() => void handleAddFiles()} disabled={adding}>
+              <Upload size={15} />
+              {adding ? "Adding…" : "Add files"}
+            </button>
           </div>
         </div>
-      </div>
 
-      {/* ── Status messages ── */}
-      {successMsg && (
-        <div
-          style={{
-            padding: "6px 32px",
-            background: "rgba(34,197,94,0.08)",
-            color: "rgb(34,197,94)",
-            fontSize: 12,
-            borderBottom: "1px solid var(--color-border)",
-            display: "flex",
-            alignItems: "center",
-            gap: 6,
-            flexShrink: 0,
-            marginTop: 8,
-          }}
-        >
-          <CheckCircle size={13} />
-          {successMsg}
-        </div>
-      )}
-      {errorMsg && (
-        <div
-          style={{
-            padding: "6px 32px",
-            background: "rgba(239,68,68,0.08)",
-            color: "rgb(239,68,68)",
-            fontSize: 12,
-            borderBottom: "1px solid var(--color-border)",
-            display: "flex",
-            alignItems: "center",
-            gap: 6,
-            flexShrink: 0,
-            marginTop: 8,
-          }}
-        >
-          <AlertTriangle size={13} />
-          {errorMsg}
-        </div>
-      )}
-
-      {/* ── Body ── */}
-      <div style={{ flex: 1, overflow: "auto", padding: "20px 32px 32px" }}>
-        {loading && (
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 8,
-              height: 200,
-              color: "var(--color-text-tertiary)",
-              fontSize: 13,
-            }}
-          >
-            <Loader2
-              size={16}
-              style={{ animation: "spin 0.8s linear infinite" }}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+          <div className="search-box" style={{ width: 360, maxWidth: "100%" }}>
+            <Search size={15} />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search title, project, or path"
+              aria-label="Search library"
             />
-            Loading catalog…
           </div>
-        )}
+          <span className="field-caption">
+            {visibleBooks.length} of {books.length} books · list view · sorted by recently opened
+          </span>
+        </div>
 
         {error && (
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 8,
-              height: 200,
-            }}
-          >
-            <AlertTriangle
-              size={24}
-              strokeWidth={1.2}
-              style={{ color: "rgb(234,179,8)" }}
-            />
-            <span
-              style={{
-                fontSize: 13,
-                color: "var(--color-text-secondary)",
-              }}
-            >
-              Could not load textbook catalog
-            </span>
-            <span
-              style={{
-                fontSize: 11,
-                color: "var(--color-text-tertiary)",
-                maxWidth: 400,
-                textAlign: "center",
-              }}
-            >
-              {error}
-            </span>
+          <div className="error-box" style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5 }}>
+            <AlertTriangle size={15} style={{ color: "var(--color-red)" }} />
+            {error}
           </div>
         )}
 
-        {!loading && !error && filtered.length === 0 && (
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 8,
-              height: 200,
-              color: "var(--color-text-tertiary)",
-            }}
-          >
-            <Search
-              size={24}
-              strokeWidth={1.2}
-              style={{ opacity: 0.3 }}
-            />
-            <span
-              style={{
-                fontSize: 13,
-                color: "var(--color-text-secondary)",
-              }}
-            >
-              No textbooks match your search
-            </span>
-            <button
-              onClick={() => {
-                setSearch("");
-                setSubjectFilter("all");
-              }}
-              style={{
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                color: "var(--color-accent)",
-                fontSize: 11,
-                fontFamily: "inherit",
-                textDecoration: "underline",
-              }}
-            >
-              Clear filters
-            </button>
+        {books.length === 0 ? (
+          <div className="empty-hero" style={{ alignSelf: "flex-start" }}>
+            <div className="hero-icon">
+              <BookOpen size={26} strokeWidth={1.6} />
+            </div>
+            <div style={{ fontFamily: "var(--font-display)", fontSize: 24, fontWeight: 500 }}>
+              No books in your library yet
+            </div>
+            <p style={{ color: "var(--color-ink-muted)", fontSize: 14, lineHeight: "21px", maxWidth: 520 }}>
+              Add a local PDF or browse free open textbooks. Each book stays attached to the project that studies it.
+            </p>
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center" }}>
+              <button type="button" className="btn btn-primary btn-lg" onClick={() => void handleAddFiles()} disabled={adding}>
+                <Plus size={16} />
+                Add local book
+              </button>
+              <button type="button" className="btn btn-secondary btn-lg" onClick={() => navigate("/textbooks")}>
+                <BookOpen size={16} />
+                Browse open textbooks
+              </button>
+            </div>
           </div>
-        )}
-
-        {!loading && !error && filtered.length > 0 && (
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: 24,
-            }}
-          >
-            {Array.from(subjectGroups.entries()).map(
-              ([subject, groupEntries]) => (
-                <div key={subject}>
-                  {/* Section header */}
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "baseline",
-                      gap: 8,
-                      marginBottom: 12,
-                    }}
+        ) : (
+          <div className="library-layout">
+            <div className="library-main">
+              {visibleBooks.map((book) => {
+                const bookTitle = bookTitleFromPath(book.textbook_path);
+                const isSelected = selected?.id === book.id;
+                return (
+                  <button
+                    key={book.id}
+                    type="button"
+                    className={`library-row${isSelected ? " selected" : ""}`}
+                    onClick={() => setSelectedId(book.id)}
                   >
-                    <span
-                      style={{
-                        fontSize: 12,
-                        fontWeight: 600,
-                        color: subjectColor(subject),
-                        textTransform: "uppercase",
-                        letterSpacing: "0.04em",
-                      }}
-                    >
-                      {subjectLabel(subject)}
-                    </span>
-                    <span
-                      style={{
-                        fontSize: 11,
-                        color: "var(--color-text-tertiary)",
-                        fontWeight: 400,
-                      }}
-                    >
-                      ({groupEntries.length})
-                    </span>
                     <div
-                      style={{
-                        flex: 1,
-                        height: 1,
-                        background: "var(--color-border)",
-                      }}
-                    />
-                  </div>
-                  {/* Card grid */}
+                      className="library-thumb has-cover"
+                      style={{ backgroundColor: coverColor(bookTitle), borderColor: "rgba(0,0,0,.08)" }}
+                    >
+                      <span style={{ fontFamily: "var(--font-display)", fontSize: 7, color: "#fff", textAlign: "center", padding: 2, lineHeight: "9px" }}>
+                        {bookTitle}
+                      </span>
+                    </div>
+                    <span className="library-info">
+                      <span className="library-title">{bookTitle}</span>
+                      <span className="library-meta">
+                        {book.name} · {book.textbook_path} · {formatRelativeTime(book.updated_at)}
+                      </span>
+                    </span>
+                    <span className="field-caption">
+                      {bookPositions?.[book.id]?.page ? `p. ${bookPositions[book.id].page}` : "Unread"}
+                    </span>
+                    <ChevronRight size={15} style={{ color: "var(--color-ink-muted)" }} />
+                  </button>
+                );
+              })}
+            </div>
+
+            {selected && (
+              <aside className="inspector">
+                <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
                   <div
-                    style={{
-                      display: "grid",
-                      gridTemplateColumns:
-                        "repeat(auto-fill, minmax(280px, 1fr))",
-                      gap: 12,
-                    }}
+                    className="book-cover medium"
+                    style={{ backgroundColor: coverColor(title) }}
                   >
-                    {groupEntries.map((entry) => (
-                      <div
-                        key={entry.id}
-                        onClick={() => setSelectedEntry(entry)}
-                        style={{ cursor: "pointer" }}
-                      >
-                        <TextbookCatalogCard
-                          entry={entry}
-                          downloading={downloading.has(entry.id)}
-                          onDownload={handleDownload}
-                        />
-                      </div>
-                    ))}
+                    <span className="cover-title">{title}</span>
+                  </div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontFamily: "var(--font-display)", fontSize: 17, fontWeight: 500, lineHeight: "22px" }}>
+                      {title}
+                    </div>
+                    <div className="field-caption">{selected.name}</div>
+                    <div className="field-caption">Local PDF · {metadata ? formatBytes(metadata.file_size_bytes) : "—"}</div>
+                  </div>
+                  <button type="button" className="icon-btn" onClick={() => setSelectedId(null)} aria-label="Close inspector">
+                    ×
+                  </button>
+                </div>
+
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <span style={{ fontSize: 13, fontWeight: 500 }}>
+                      {totalPages > 0 ? `Page ${savedPage} of ${totalPages}` : `Page ${savedPage}`}
+                    </span>
+                    <span className="field-caption">{totalPages > 0 ? `${percent}% read` : "Reading position"}</span>
+                  </div>
+                  <div className="progress-track">
+                    <div className="progress-fill" style={{ width: `${percent}%` }} />
                   </div>
                 </div>
-              ),
+
+                <div className="divider" />
+
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  <div className="detail-row">
+                    <span className="label">Pages</span>
+                    <span className="value">{metaLoading ? "Loading…" : totalPages > 0 ? String(totalPages) : "—"}</span>
+                  </div>
+                  <div className="detail-row">
+                    <span className="label">Size</span>
+                    <span className="value">{metadata ? formatBytes(metadata.file_size_bytes) : "—"}</span>
+                  </div>
+                  <div className="detail-row">
+                    <span className="label">File</span>
+                    <span className="value">{selected.textbook_path}</span>
+                  </div>
+                  <div className="detail-row">
+                    <span className="label">Indexing</span>
+                    <span className="value accent">Indexed when opened in the reader</span>
+                  </div>
+                </div>
+
+                <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => {
+                      setCurrentProject(selected);
+                      navigate("/book");
+                    }}
+                  >
+                    Continue reading
+                    <ChevronRight size={15} />
+                  </button>
+                  <button type="button" className="btn btn-secondary" onClick={() => void handleReveal()}>
+                    Reveal file
+                  </button>
+                </div>
+
+                <div className="divider" />
+
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+                    <span style={{ fontSize: 13, fontWeight: 500 }}>Remove from library</span>
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => setConfirmRemove(true)}>
+                      Remove…
+                    </button>
+                  </div>
+                  <p className="field-caption">
+                    Removes this entry only. The PDF stays at {selected.textbook_path} and can be added again.
+                    To delete the file itself, reveal it and remove it from disk. This cannot be undone.
+                  </p>
+                </div>
+              </aside>
             )}
           </div>
         )}
       </div>
 
-      {/* Textbook details panel overlay */}
-      {selectedEntry && (
-        <TextbookDetailsPanel
-          entry={selectedEntry}
-          onClose={() => setSelectedEntry(null)}
-        />
+      {confirmRemove && selected && (
+        <div className="modal-overlay" style={{ position: "fixed" }} onMouseDown={(e) => { if (e.target === e.currentTarget) setConfirmRemove(false); }}>
+          <div className="modal-card" style={{ width: 500 }}>
+            <div className="modal-icon"><FolderOpen size={19} /></div>
+            <div className="modal-title">Remove from library?</div>
+            <p style={{ fontSize: 13.5, lineHeight: "20px" }}>
+              Remove “{bookTitleFromPath(selected.textbook_path)}” from {selected.name}?
+            </p>
+            <div className="muted-box" style={{ fontSize: 12.5, wordBreak: "break-all" }}>
+              Files stay on disk at {selected.textbook_path}. You can add the book again later.
+            </div>
+            <div className="accent-box" style={{ fontSize: 12, lineHeight: "17px" }}>
+              This changes only the library entry. Reading progress for this project is kept.
+            </div>
+            <div className="modal-actions">
+              <button type="button" className="btn btn-secondary" onClick={() => setConfirmRemove(false)}>Cancel</button>
+              <button type="button" className="btn btn-danger" onClick={() => void handleRemove()} disabled={removing}>
+                {removing ? "Removing…" : "Remove from library"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

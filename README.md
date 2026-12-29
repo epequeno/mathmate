@@ -118,6 +118,38 @@ cargo check
 cargo test
 ```
 
+## Packaging & Desktop Install
+
+The repo root includes a `justfile` matching the user-level desktop workflow used by our other Tauri apps. Run these from the repo root (`/home/steven/code/mathmate`):
+
+```bash
+just install-desktop     # Build release binary + install launcher, icons and desktop entry for the current user
+just uninstall-desktop   # Remove the install; config (~/.mathmate) and env (~/.config/mathmate/env) stay
+just run                 # Build release binary and launch it from the build tree
+just bundle              # Build Tauri OS packages for the host (deb/rpm/AppImage on Linux)
+just bundle-deb          # Build only the Debian/Ubuntu package
+just bundle-appimage     # Build only the AppImage
+just check-packaging     # Syntax-check and smoke-test the install/launch scripts
+```
+
+`just install-desktop` installs to `${XDG_DATA_HOME:-~/.local/share}/mathmate`:
+
+- `bin/mathmate` — the Tauri release binary with the frontend and bundled resources embedded.
+- `run.sh` — launcher that sources `~/.config/mathmate/env` if present (for `OPENROUTER_API_KEY`, etc.) and starts the app.
+- `~/.local/share/applications/com.mathmate.app.desktop` — application-menu launcher.
+- hicolor icons at 32/64/128/256/512 plus a scalable SVG.
+
+Tauri's own native installers are available under
+`mathmate/src-tauri/target/release/bundle/` after `just bundle` (for example
+`bundle/deb/MathMate_2.0.0_amd64.deb` and `bundle/appimage/MathMate_2.0.0_amd64.AppImage`).
+The direct equivalent without `just` is:
+
+```bash
+cd mathmate
+npm run tauri build                 # all host bundles
+npm run tauri build -- --no-bundle  # release binary only
+```
+
 ## Project Structure
 
 ```

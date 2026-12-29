@@ -94,6 +94,8 @@ const SUBJECT_LABELS: Record<string, string> = {
   "olympiad-combinatorics": "Olympiad — Combinatorics",
   "abstract-algebra": "Abstract Algebra",
   "real-analysis": "Real Analysis",
+  proofs: "Proofs & Foundations",
+  "applied-math": "Applied Math",
   other: "Other",
 };
 
@@ -120,6 +122,8 @@ const SUBJECT_COLORS: Record<string, string> = {
   "olympiad-combinatorics": "rgb(220,38,38)",
   "abstract-algebra": "rgb(14,165,233)",
   "real-analysis": "rgb(244,63,94)",
+  proofs: "rgb(139,92,246)",
+  "applied-math": "rgb(6,148,162)",
   other: "rgb(148,163,184)",
 };
 

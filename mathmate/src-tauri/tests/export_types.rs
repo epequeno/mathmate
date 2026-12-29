@@ -32,6 +32,8 @@ mod exports {
         types_export::VaultConfig::export().unwrap();
         types_export::ChatConfig::export().unwrap();
         types_export::UIConfig::export().unwrap();
+        types_export::BookViewState::export().unwrap();
+        types_export::ReadingDeskPrefs::export().unwrap();
 
         // Memory types
         types_export::MemoryItem::export().unwrap();

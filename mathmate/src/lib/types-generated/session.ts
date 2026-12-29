@@ -43,7 +43,15 @@ export type Session = { header: SessionHeader, messages: Array<Message>, };
 /**
  * Mirrors the Swift `SessionHeader` model for backward compat.
  */
-export type SessionHeader = { id: string, title: string, model: string, provider: string, created_at: string, updated_at: string, project_id: string | null, tutor_style: string | null, flags: { [key in string]?: boolean } | null, };
+export type SessionHeader = { id: string, title: string, model: string, provider: string, created_at: string, updated_at: string, project_id: string | null, tutor_style: string | null, flags: { [key in string]?: boolean } | null, 
+/**
+ * Number of hints used during an olympiad problem session (Phase 16A).
+ */
+hints_used: number | null, 
+/**
+ * Whether the problem was solved (Phase 16A).
+ */
+solved: boolean | null, };
 
 /**
  * Status of a tool call in the timeline.

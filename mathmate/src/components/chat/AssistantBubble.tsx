@@ -24,7 +24,7 @@ interface AssistantBubbleProps {
   isStreaming?: boolean;
   streamedText?: string;
   streamedThinking?: string;
-  streamSegments?: MessageSegment[];
+  streamSegments?: readonly MessageSegment[];
   timelineEnabled: boolean;
 }
 

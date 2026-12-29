@@ -1,7 +1,7 @@
 {
   "catalog_version": "1.0",
-  "updated_at": "2026-06-18",
-  "description": "Curated collection of free, open-access mathematics textbooks. List compiled from the AIM Open Textbook Initiative, Open Textbook Library, PreTeXt Gallery, and community recommendations.",
+  "updated_at": "2026-11-19",
+  "description": "Curated collection of free, open-access mathematics textbooks. List compiled from the AIM Open Textbook Initiative, Open Textbook Library, PreTeXt Gallery, the Abakcus free-textbook index, and community recommendations.",
   "entries": [
     {
       "id": "openstax-college-algebra",
@@ -1141,6 +1141,1545 @@
       "file_size_hint": 8428129,
       "page_count_hint": 845,
       "recommended_for": ["Calculus I", "Calculus II", "Multivariable Calculus"]
+    },
+    {
+      "id": "felder-advanced-algebra-2",
+      "title": "Advanced Algebra II",
+      "authors": ["Kenny Felder"],
+      "edition": null,
+      "subject": "algebra",
+      "publisher": "Raleigh Charter High School",
+      "license": "free",
+      "description": "Algebra II material from Kenny Felder, a high school teacher in North Carolina. It is split into concept notes, homework and a teacher's guide.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": "https://s3-us-west-2.amazonaws.com/oa2/docfiles/5f17845b-2c79-4c84-9807-9c2976a1140b/5f17845b-2c79-4c84-9807-9c2976a1140b.pdf",
+        "epub": null,
+        "html": "https://www.felderbooks.com/"
+      },
+      "file_size_hint": 1787829,
+      "page_count_hint": null,
+      "recommended_for": ["Algebra II", "High School"]
+    },
+    {
+      "id": "yoshiwara-core-mathematics",
+      "title": "Core Mathematics",
+      "authors": ["Katherine Yoshiwara"],
+      "edition": null,
+      "subject": "algebra",
+      "publisher": "Los Angeles Pierce College",
+      "license": "cc-by-nc-sa",
+      "description": "The groundwork beneath Yoshiwara's algebra series. It reviews the arithmetic and basic algebra skills a student needs before Elementary Algebra, and it is the place to start for anyone whose foundations feel shaky.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://yoshiwaramath.org/core-math/meta_frontmatter.html"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Arithmetic", "Beginning Algebra", "High School"]
+    },
+    {
+      "id": "clark-elementary-abstract-algebra",
+      "title": "Elementary Abstract Algebra",
+      "authors": ["W. Edwin Clark"],
+      "edition": null,
+      "subject": "abstract-algebra",
+      "publisher": "University of South Florida",
+      "license": "free",
+      "description": "W. Edwin Clark's introductory notes on abstract algebra. Short, plain and enough for a first semester course.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": "http://shell.cas.usf.edu/~wclark/Elem_abs_alg.pdf",
+        "epub": null,
+        "html": null
+      },
+      "file_size_hint": 540611,
+      "page_count_hint": null,
+      "recommended_for": ["Abstract Algebra", "First Course"]
+    },
+    {
+      "id": "yoshiwara-elementary-algebra",
+      "title": "Elementary Algebra",
+      "authors": ["Katherine Yoshiwara"],
+      "edition": null,
+      "subject": "algebra",
+      "publisher": "Los Angeles Pierce College",
+      "license": "cc-by-nc-sa",
+      "description": "The first book in Yoshiwara's algebra series. It starts with variables, equations and graphs of lines, and it is the step to take before Intermediate Algebra for anyone starting algebra from scratch.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": "https://yoshiwaramath.org/pdf/elem-alg.pdf",
+        "epub": null,
+        "html": null
+      },
+      "file_size_hint": 4468604,
+      "page_count_hint": null,
+      "recommended_for": ["Elementary Algebra", "High School", "Developmental Math"]
+    },
+    {
+      "id": "yoshiwara-intermediate-algebra",
+      "title": "Intermediate Algebra: Functions and Graphs",
+      "authors": ["Katherine Yoshiwara"],
+      "edition": null,
+      "subject": "algebra",
+      "publisher": "Los Angeles Pierce College",
+      "license": "cc-by-nc-sa",
+      "description": "Yoshiwara's intermediate algebra book. It comes one step before Modeling, Functions, and Graphs and covers linear, quadratic, exponential and logarithmic functions, again with examples built from real situations.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": "https://yoshiwarabooks.org/pdf/int-algebra.pdf",
+        "epub": null,
+        "html": null
+      },
+      "file_size_hint": 128531526,
+      "page_count_hint": null,
+      "recommended_for": ["Intermediate Algebra", "High School"]
+    },
+    {
+      "id": "yoshiwara-modeling-functions-graphs",
+      "title": "Modeling, Functions, and Graphs",
+      "authors": ["Katherine Yoshiwara"],
+      "edition": null,
+      "subject": "algebra",
+      "publisher": "Los Angeles Pierce College",
+      "license": "cc-by-nc-sa",
+      "description": "Katherine Yoshiwara's college algebra book. It teaches functions and graphs through models built from real data and turns precalculus algebra from a list of formulas into a tool for solving problems.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": "https://yoshiwarabooks.org/pdf/mfg.pdf",
+        "epub": null,
+        "html": null
+      },
+      "file_size_hint": 184276630,
+      "page_count_hint": null,
+      "recommended_for": ["College Algebra", "Precalculus"]
+    },
+    {
+      "id": "orcca-community-college-algebra",
+      "title": "Open Resources for Community College Algebra (ORCCA)",
+      "authors": ["Portland Community College Mathematics Faculty"],
+      "edition": null,
+      "subject": "algebra",
+      "publisher": "Portland Community College",
+      "license": "cc-by",
+      "description": "An open algebra book written jointly by the mathematics faculty at Portland Community College. It covers all of high school algebra, from linear equations to functions and quadratics, and the exercises in the online version are checked instantly.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": "https://spot.pcc.edu/math/orcca/ed2/pdf/orcca-edition2.pdf",
+        "epub": null,
+        "html": "https://spot.pcc.edu/math/orcca/ed2/html/index.html"
+      },
+      "file_size_hint": 10138439,
+      "page_count_hint": null,
+      "recommended_for": ["Elementary Algebra", "Intermediate Algebra", "College Algebra"]
+    },
+    {
+      "id": "collingwood-precalculus",
+      "title": "Precalculus",
+      "authors": ["David H. Collingwood", "K. David Prince", "Matthew M. Conroy"],
+      "edition": null,
+      "subject": "algebra",
+      "publisher": "University of Washington",
+      "license": "free",
+      "description": "The textbook for Math 120 at the University of Washington. It builds the functions, modeling and trigonometry a student needs before calculus through realistic problems rather than drills; the 2025 edition is the current one.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": "https://sites.math.washington.edu/~m120/TheBook/precalTB2025.pdf",
+        "epub": null,
+        "html": null
+      },
+      "file_size_hint": 3016743,
+      "page_count_hint": null,
+      "recommended_for": ["Precalculus", "Functions", "Trigonometry"]
+    },
+    {
+      "id": "stitz-zeager-precalculus",
+      "title": "Precalculus",
+      "authors": ["Carl Stitz", "Jeff Zeager"],
+      "edition": null,
+      "subject": "algebra",
+      "publisher": "Lakeland Community College / Lorain County Community College",
+      "license": "cc-by-nc-sa",
+      "description": "Carl Stitz and Jeff Zeager's precalculus book, one of the most widely used free texts for the course. It is long and thorough, covering college algebra and trigonometry in full with plenty of exercises and answers; this entry links to the interactive Ximera edition.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://xerxes.ximera.org/stitz-zeager/precalc/Intro"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Precalculus", "College Algebra", "Trigonometry"]
+    },
+    {
+      "id": "davis-zachlin-linear-algebra-interactive",
+      "title": "Linear Algebra: An Interactive Introduction",
+      "authors": ["Anna Davis", "Paul Zachlin"],
+      "edition": null,
+      "subject": "linear-algebra",
+      "publisher": "Ohio State University / Lakeland Community College",
+      "license": "free-online",
+      "description": "Anna Davis and Paul Zachlin's linear algebra book, built to be read on screen. GeoGebra interactives let readers drag vectors and watch transformations act on the plane, and the full text runs on Ximera with exercises that check answers as you go.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://sites.google.com/view/lin-alg-interactive-intro/home"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Linear Algebra", "Matrix Theory"]
+    },
+    {
+      "id": "apex-calculus",
+      "title": "APEX Calculus",
+      "authors": ["Gregory Hartman"],
+      "edition": null,
+      "subject": "calculus",
+      "publisher": "Virginia Military Institute",
+      "license": "cc-by-nc-sa",
+      "description": "Gregory Hartman's open calculus book, written with a group of contributors and covering the full sequence from limits to vector calculus. The University of Lethbridge hosts this online edition, and the book reads like a conventional textbook for anyone who wants one that happens to be free.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://opentext.uleth.ca/apex-calculus/apex-calculus.html"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Calculus I", "Calculus II", "Calculus III"]
+    },
+    {
+      "id": "may-bart-business-calculus-excel",
+      "title": "Business Calculus with Excel",
+      "authors": ["Mike May, S.J.", "Anneke Bart"],
+      "edition": null,
+      "subject": "calculus",
+      "publisher": "Saint Louis University",
+      "license": "free-online",
+      "description": "Mike May and Anneke Bart teach calculus to business students through spreadsheets. Rates of change, optimization and marginal analysis are worked out in Excel, the tool these students will use at work, with less weight on symbolic manipulation.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://excelcalculus.org/ExcelCalculus.html"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Business Calculus", "Applied Calculus"]
+    },
+    {
+      "id": "kleitman-calculus-beginners-artists",
+      "title": "Calculus for Beginners and Artists",
+      "authors": ["Daniel J. Kleitman"],
+      "edition": null,
+      "subject": "calculus",
+      "publisher": "MIT",
+      "license": "free-online",
+      "description": "A short book in which Daniel Kleitman of MIT explains calculus to readers who are wary of mathematics. He presents derivatives and integrals conversationally, without piling up formulas.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://math.mit.edu/~djk/calculus_beginners/"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Calculus", "Liberal Arts"]
+    },
+    {
+      "id": "dawkins-calculus-1",
+      "title": "Calculus I",
+      "authors": ["Paul Dawkins"],
+      "edition": null,
+      "subject": "calculus",
+      "publisher": "Lamar University",
+      "license": "free-online",
+      "description": "Known as Paul's Online Notes, and nearly every calculus student in the US runs into them at some point. Calculus I covers limits, derivatives and an introduction to integrals, with worked problems next to every topic.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://tutorial.math.lamar.edu/Classes/CalcI/CalcI.aspx"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Calculus I"]
+    },
+    {
+      "id": "marsden-weinstein-calculus-1",
+      "title": "Calculus I",
+      "authors": ["Jerrold E. Marsden", "Alan Weinstein"],
+      "edition": null,
+      "subject": "calculus",
+      "publisher": "Caltech / UC Berkeley",
+      "license": "free",
+      "description": "The first of three volumes by Jerrold Marsden and Alan Weinstein, published by Springer and now free through Caltech's library. It covers limits, derivatives and their applications and the first steps of integration, carefully and with plenty of worked examples, from two mathematicians better known for their work in mechanics and geometry.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://authors.library.caltech.edu/records/00arw-c5851"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Calculus I"]
+    },
+    {
+      "id": "dawkins-calculus-2",
+      "title": "Calculus II",
+      "authors": ["Paul Dawkins"],
+      "edition": null,
+      "subject": "calculus",
+      "publisher": "Lamar University",
+      "license": "free-online",
+      "description": "The second course in the same series. Integration techniques, sequences and series are here, and Dawkins works through every method step by step.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://tutorial.math.lamar.edu/Classes/CalcII/CalcII.aspx"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Calculus II"]
+    },
+    {
+      "id": "marsden-weinstein-calculus-2",
+      "title": "Calculus II",
+      "authors": ["Jerrold E. Marsden", "Alan Weinstein"],
+      "edition": null,
+      "subject": "calculus",
+      "publisher": "Caltech / UC Berkeley",
+      "license": "free",
+      "description": "The second Marsden and Weinstein volume picks up where the first ends, with techniques and applications of integration, followed by infinite series and Taylor expansions. The same careful style and worked examples carry over.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://authors.library.caltech.edu/records/hb74n-f9x09"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Calculus II"]
+    },
+    {
+      "id": "dawkins-calculus-3",
+      "title": "Calculus III",
+      "authors": ["Paul Dawkins"],
+      "edition": null,
+      "subject": "calculus",
+      "publisher": "Lamar University",
+      "license": "free-online",
+      "description": "The multivariable part of the series. Partial derivatives, multiple integrals and vector calculus in Dawkins's usual worked-example format.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://tutorial.math.lamar.edu/Classes/CalcIII/CalcIII.aspx"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Calculus III", "Multivariable Calculus"]
+    },
+    {
+      "id": "marsden-weinstein-calculus-3",
+      "title": "Calculus III",
+      "authors": ["Jerrold E. Marsden", "Alan Weinstein"],
+      "edition": null,
+      "subject": "calculus",
+      "publisher": "Caltech / UC Berkeley",
+      "license": "free",
+      "description": "The third and last Marsden and Weinstein volume moves into several variables, with vectors, partial derivatives, multiple integrals and vector calculus, and completes the series.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://authors.library.caltech.edu/records/rg25s-crx26"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Calculus III", "Multivariable Calculus"]
+    },
+    {
+      "id": "sloughter-calculus-several-variables",
+      "title": "The Calculus of Functions of Several Variables",
+      "authors": ["Dan Sloughter"],
+      "edition": null,
+      "subject": "calculus",
+      "publisher": "Furman University",
+      "license": "free-online",
+      "description": "Sloughter's book on multivariable calculus. A short, clean treatment from vectors to multiple integrals.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://synechism.org/wp/the-calculus-of-functions-of-several-variables/"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Multivariable Calculus"]
+    },
+    {
+      "id": "kleitman-calculus-with-applications",
+      "title": "Calculus with Applications",
+      "authors": ["Daniel J. Kleitman"],
+      "edition": null,
+      "subject": "calculus",
+      "publisher": "MIT OpenCourseWare",
+      "license": "free-online",
+      "description": "An online book written for MIT's 18.013A. Kleitman teaches the topics through small applets and spreadsheets embedded in the pages.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://ocw.mit.edu/ans7870/18/18.013a/textbook/HTML/index.html"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Calculus", "Applied Calculus"]
+    },
+    {
+      "id": "clp-calculus-4",
+      "title": "CLP-4 Vector Calculus",
+      "authors": ["Joel Feldman", "Andrew Rechnitzer", "Elyse Yeager"],
+      "edition": null,
+      "subject": "calculus",
+      "publisher": "University of British Columbia",
+      "license": "cc-by-nc-sa",
+      "description": "The last CLP volume covers curves, vector fields, line and surface integrals, and the theorems of Green, Gauss and Stokes that tie them together.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": "https://personal.math.ubc.ca/~CLP/CLP4/clp_4_vc_text.pdf",
+        "epub": null,
+        "html": null
+      },
+      "file_size_hint": 2025386,
+      "page_count_hint": null,
+      "recommended_for": ["Vector Calculus", "Calculus IV"]
+    },
+    {
+      "id": "sloughter-difference-equations",
+      "title": "Difference Equations to Differential Equations",
+      "authors": ["Dan Sloughter"],
+      "edition": null,
+      "subject": "calculus",
+      "publisher": "Furman University",
+      "license": "free-online",
+      "description": "An unusual book that enters calculus through sequences and difference equations. Sloughter builds derivatives and differential equations on that discrete foundation.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://synechism.org/wp/difference-equations-to-differential-equations/"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Calculus", "Difference Equations"]
+    },
+    {
+      "id": "corral-elementary-calculus",
+      "title": "Elementary Calculus",
+      "authors": ["Michael Corral"],
+      "edition": null,
+      "subject": "calculus",
+      "publisher": "Schoolcraft College",
+      "license": "other",
+      "description": "A compact single variable calculus book by Michael Corral of Schoolcraft College, who has also written free books on trigonometry and vector calculus. It keeps the explanations short and clear and leaves the rest of the work to the exercises.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": "https://www.mecmath.net/calculus/ElementaryCalculus.pdf",
+        "epub": null,
+        "html": null
+      },
+      "file_size_hint": 4049747,
+      "page_count_hint": null,
+      "recommended_for": ["Calculus I"]
+    },
+    {
+      "id": "keisler-elementary-calculus-infinitesimal",
+      "title": "Elementary Calculus: An Infinitesimal Approach",
+      "authors": ["H. Jerome Keisler"],
+      "edition": null,
+      "subject": "calculus",
+      "publisher": "University of Wisconsin–Madison",
+      "license": "cc-by-nc-sa",
+      "description": "A calculus book built on infinitesimals rather than limits. Keisler does this through Abraham Robinson's nonstandard analysis and puts Leibniz's intuition on solid ground.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://people.math.wisc.edu/~hkeisler/calc.html"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Calculus I", "Nonstandard Analysis"]
+    },
+    {
+      "id": "corral-vector-calculus",
+      "title": "Vector Calculus",
+      "authors": ["Michael Corral"],
+      "edition": null,
+      "subject": "calculus",
+      "publisher": "Schoolcraft College",
+      "license": "other",
+      "description": "Corral's book for the third semester of calculus. It covers vectors in space, functions of several variables, multiple integrals, and line and surface integrals through Stokes's theorem, in the same short, clear style as his other books.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": "https://www.mecmath.net/VectorCalculus.pdf",
+        "epub": null,
+        "html": null
+      },
+      "file_size_hint": 2707451,
+      "page_count_hint": null,
+      "recommended_for": ["Multivariable Calculus", "Vector Calculus"]
+    },
+    {
+      "id": "sloughter-yet-another-calculus",
+      "title": "Yet Another Calculus Text",
+      "authors": ["Dan Sloughter"],
+      "edition": null,
+      "subject": "calculus",
+      "publisher": "Furman University",
+      "license": "free",
+      "description": "Sloughter's short calculus book built on infinitesimals, for readers who want Keisler's approach in a shorter text.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": "https://yact.synechism.org/yact-05102007.pdf",
+        "epub": null,
+        "html": null
+      },
+      "file_size_hint": 4064730,
+      "page_count_hint": null,
+      "recommended_for": ["Calculus I", "Infinitesimals"]
+    },
+    {
+      "id": "loomis-sternberg-advanced-calculus",
+      "title": "Advanced Calculus",
+      "authors": ["Lynn Loomis", "Shlomo Sternberg"],
+      "edition": null,
+      "subject": "real-analysis",
+      "publisher": "Harvard University",
+      "license": "free",
+      "description": "The book used for years in Harvard's Math 55. Despite the title it covers linear algebra, Banach spaces, differential forms and manifolds, which makes it advanced analysis in everything but name.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": "https://people.math.harvard.edu/~shlomo/docs/Advanced_Calculus.pdf",
+        "epub": null,
+        "html": null
+      },
+      "file_size_hint": 31730715,
+      "page_count_hint": null,
+      "recommended_for": ["Advanced Calculus", "Real Analysis", "Manifolds"]
+    },
+    {
+      "id": "cain-complex-analysis",
+      "title": "Complex Analysis",
+      "authors": ["George Cain"],
+      "edition": null,
+      "subject": "real-analysis",
+      "publisher": "Georgia Institute of Technology",
+      "license": "free-online",
+      "description": "George Cain's short complex analysis notes from Georgia Tech. The content of a one-semester course, from complex numbers to the Cauchy integral formula.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://cain.math.gatech.edu/winter99/complex.html"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Complex Analysis"]
+    },
+    {
+      "id": "howell-mathews-complex-analysis",
+      "title": "Complex Analysis",
+      "authors": ["Russell Howell", "John Mathews"],
+      "edition": null,
+      "subject": "real-analysis",
+      "publisher": "Westmont College / California State University, Fullerton",
+      "license": "free",
+      "description": "A complex analysis book for students in mathematics and engineering alike, from Russell Howell and the late John Mathews. It began as a commercial textbook, pays close attention to applications such as conformal mapping and fluid flow, and is now free on its own site.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": "https://complexanalysis.org/howell-complex-analysis-web.pdf",
+        "epub": null,
+        "html": null
+      },
+      "file_size_hint": 9226873,
+      "page_count_hint": null,
+      "recommended_for": ["Complex Analysis", "Engineering Mathematics"]
+    },
+    {
+      "id": "rogers-boman-real-analysis-story",
+      "title": "How We Got from There to Here: A Story of Real Analysis",
+      "authors": ["Robert Rogers", "Eugene Boman"],
+      "edition": null,
+      "subject": "real-analysis",
+      "publisher": "SUNY Fredonia / Penn State Harrisburg",
+      "license": "free-online",
+      "description": "Robert Rogers and Eugene Boman tell real analysis as the story of how it was needed. The book follows the problems with power series and Fourier series that forced mathematicians to make calculus rigorous, and asks readers to work through those problems themselves before the modern definitions arrive.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://asora.budboman.com/ASORA-2.html"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Real Analysis", "History of Mathematics"]
+    },
+    {
+      "id": "trench-introduction-real-analysis",
+      "title": "Introduction to Real Analysis",
+      "authors": ["William F. Trench"],
+      "edition": null,
+      "subject": "real-analysis",
+      "publisher": "Trinity University",
+      "license": "cc-by-nc-sa",
+      "description": "Trench's real analysis book. It covers sequences, series, continuity and integration at the undergraduate level with full proofs.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": "https://digitalcommons.trinity.edu/cgi/viewcontent.cgi?article=1006&context=mono",
+        "epub": null,
+        "html": null
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Real Analysis", "First Course"]
+    },
+    {
+      "id": "zakon-mathematical-analysis-1",
+      "title": "Mathematical Analysis I",
+      "authors": ["Elias Zakon"],
+      "edition": null,
+      "subject": "real-analysis",
+      "publisher": "University of Windsor",
+      "license": "cc-by-nc-nd",
+      "description": "The analysis book that Zakon's Basic Concepts of Mathematics was written to prepare for. It brings in metric and normed spaces early and treats limits, continuity and differentiation in that general setting, rigorous throughout and free from the same publisher.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": "http://www.trillia.com/dA/zakon-analysisI-us-one.pdf",
+        "epub": null,
+        "html": null
+      },
+      "file_size_hint": 2607403,
+      "page_count_hint": null,
+      "recommended_for": ["Real Analysis", "Metric Spaces"]
+    },
+    {
+      "id": "dawkins-differential-equations",
+      "title": "Differential Equations",
+      "authors": ["Paul Dawkins"],
+      "edition": null,
+      "subject": "differential-equations",
+      "publisher": "Lamar University",
+      "license": "free-online",
+      "description": "Dawkins's notes on differential equations. Everything an engineering student needs, from first-order equations to Laplace transforms and Fourier series, with worked examples.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://tutorial.math.lamar.edu/Classes/DE/DE.aspx"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Differential Equations", "Engineering Mathematics"]
+    },
+    {
+      "id": "sternberg-dynamical-systems",
+      "title": "Dynamical Systems",
+      "authors": ["Shlomo Sternberg"],
+      "edition": null,
+      "subject": "differential-equations",
+      "publisher": "Harvard University",
+      "license": "free",
+      "description": "Shlomo Sternberg's book on dynamical systems, running from iterated functions to chaos and Newton's method at an advanced undergraduate level.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": "https://people.math.harvard.edu/~shlomo/docs/dynamical_systems.pdf",
+        "epub": null,
+        "html": null
+      },
+      "file_size_hint": 1057247,
+      "page_count_hint": null,
+      "recommended_for": ["Dynamical Systems", "Advanced Undergraduate"]
+    },
+    {
+      "id": "trench-diff-eq-boundary-value",
+      "title": "Elementary Differential Equations with Boundary Value Problems",
+      "authors": ["William F. Trench"],
+      "edition": null,
+      "subject": "differential-equations",
+      "publisher": "Trinity University",
+      "license": "cc-by-nc-sa",
+      "description": "The same book extended with boundary value problems and Fourier series. The step toward partial differential equations is in these added chapters.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": "https://digitalcommons.trinity.edu/cgi/viewcontent.cgi?article=1008&context=mono",
+        "epub": null,
+        "html": null
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Differential Equations", "Boundary Value Problems"]
+    },
+    {
+      "id": "judson-ode-project",
+      "title": "The Ordinary Differential Equations Project",
+      "authors": ["Thomas W. Judson"],
+      "edition": null,
+      "subject": "differential-equations",
+      "publisher": "Stephen F. Austin State University",
+      "license": "cc-by-sa",
+      "description": "Thomas Judson's open book for a first course in ordinary differential equations, from the author of Abstract Algebra: Theory and Applications. It treats equations analytically, qualitatively and numerically side by side, with modeling and phase plane analysis throughout and Sage for the computations.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": "https://judsonbooks.org/odeproject/odeproject-electronic-20260811.pdf",
+        "epub": null,
+        "html": null
+      },
+      "file_size_hint": 17031605,
+      "page_count_hint": null,
+      "recommended_for": ["Differential Equations", "Modeling"]
+    },
+    {
+      "id": "clark-elementary-number-theory",
+      "title": "Elementary Number Theory",
+      "authors": ["W. Edwin Clark"],
+      "edition": null,
+      "subject": "number-theory",
+      "publisher": "University of South Florida",
+      "license": "free-online",
+      "description": "Clark's introductory notes on number theory. Divisibility, congruences and primes, sized for a one-semester course.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "http://shell.cas.usf.edu/~wclark/"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Number Theory", "First Course"]
+    },
+    {
+      "id": "stein-elementary-number-theory",
+      "title": "Elementary Number Theory: Primes, Congruences, and Secrets",
+      "authors": ["William Stein"],
+      "edition": null,
+      "subject": "number-theory",
+      "publisher": "University of Washington",
+      "license": "free",
+      "description": "William Stein, the creator of SageMath, wrote this short number theory book for Springer and keeps the PDF free. It moves from primes and congruences to public-key cryptography, quadratic reciprocity, continued fractions and elliptic curves, with Sage computations throughout.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": "https://wstein.org/ent/ent.pdf",
+        "epub": null,
+        "html": null
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Number Theory", "Cryptography"]
+    },
+    {
+      "id": "moser-introduction-theory-numbers",
+      "title": "Introduction to the Theory of Numbers",
+      "authors": ["Leo Moser"],
+      "edition": null,
+      "subject": "number-theory",
+      "publisher": "McGill University",
+      "license": "free",
+      "description": "A short number theory book from Leo Moser's lectures. A quick introduction to the distribution of primes and a few classic problems.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": "http://www.trillia.com/dA/moser-number-us-one.pdf",
+        "epub": null,
+        "html": null
+      },
+      "file_size_hint": 533539,
+      "page_count_hint": null,
+      "recommended_for": ["Number Theory", "Distribution of Primes"]
+    },
+    {
+      "id": "crisman-number-theory-context",
+      "title": "Number Theory: In Context and Interactive",
+      "authors": ["Karl-Dieter Crisman"],
+      "edition": null,
+      "subject": "number-theory",
+      "publisher": "Gordon College",
+      "license": "cc-by-nc-sa",
+      "description": "Karl-Dieter Crisman's number theory book treats computation as part of the subject, using SageMath to test conjectures and look at patterns before proving them. It runs from congruences and primitive roots through cryptography to the distribution of primes, and the online edition has live Sage cells, while the online edition is the PDF.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": "https://math.gordon.edu/ntic/nticoneside.pdf",
+        "epub": null,
+        "html": null
+      },
+      "file_size_hint": 7669446,
+      "page_count_hint": null,
+      "recommended_for": ["Number Theory", "Cryptography", "SageMath"]
+    },
+    {
+      "id": "petkovsek-wilf-zeilberger-a-equals-b",
+      "title": "A = B",
+      "authors": ["Marko Petkovšek", "Herbert S. Wilf", "Doron Zeilberger"],
+      "edition": null,
+      "subject": "discrete-math",
+      "publisher": "A K Peters",
+      "license": "free-online",
+      "description": "A book that hands the proof of combinatorial identities to the computer. With the methods described here, an identity involving hypergeometric sums can be verified algorithmically, and the foreword is by Donald Knuth.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://www2.math.upenn.edu/~wilf/AeqB.html"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Combinatorics", "Computer Algebra"]
+    },
+    {
+      "id": "gallier-algebra-analysis-cs",
+      "title": "Algebra and Analysis for Computer Science",
+      "authors": ["Jean Gallier"],
+      "edition": null,
+      "subject": "discrete-math",
+      "publisher": "University of Pennsylvania",
+      "license": "free-online",
+      "description": "Jean Gallier's collection for computer science students. It gathers the algebra and analysis needed before reading about machine learning and optimization.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://www.cis.upenn.edu/~jean/gbooks/geomath.html"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Linear Algebra", "Optimization", "Computer Science"]
+    },
+    {
+      "id": "keller-trotter-applied-combinatorics",
+      "title": "Applied Combinatorics",
+      "authors": ["Mitchel T. Keller", "William T. Trotter"],
+      "edition": null,
+      "subject": "discrete-math",
+      "publisher": "Georgia Institute of Technology",
+      "license": "cc-by-nc-sa",
+      "description": "The textbook for the combinatorics course at Georgia Tech, by Mitchel Keller and William Trotter. It covers counting, graph theory, partially ordered sets, generating functions, recurrences, probabilistic methods and network flows, and it opens many chapters with a problem worth thinking about before the theory arrives.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": "https://appliedcombinatorics.org/book-pdf/app-comb-2017.pdf",
+        "epub": null,
+        "html": null
+      },
+      "file_size_hint": 7071369,
+      "page_count_hint": null,
+      "recommended_for": ["Combinatorics", "Graph Theory"]
+    },
+    {
+      "id": "doerr-levasseur-applied-discrete-structures",
+      "title": "Applied Discrete Structures",
+      "authors": ["Alan Doerr", "Kenneth Levasseur"],
+      "edition": null,
+      "subject": "discrete-math",
+      "publisher": "University of Massachusetts Lowell",
+      "license": "cc-by-nc-sa",
+      "description": "Al Doerr and Ken Levasseur's discrete mathematics book, written with computer science students in mind. It runs from sets, logic and counting through graphs and trees to algebraic structures like groups and Boolean algebras, and SageMath examples are woven into the text.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://discretemath.org/ads/index-ads.html"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Discrete Mathematics", "Computer Science"]
+    },
+    {
+      "id": "bogart-combinatorics-guided-discovery",
+      "title": "Combinatorics Through Guided Discovery",
+      "authors": ["Kenneth P. Bogart"],
+      "edition": null,
+      "subject": "discrete-math",
+      "publisher": "Dartmouth College",
+      "license": "cc-by-nc-sa",
+      "description": "Kenneth Bogart's combinatorics book is a sequence of problems rather than a sequence of explanations. Readers work through carefully ordered questions and discover the counting principles, generating functions and group actions for themselves, which makes it a natural fit for an inquiry-based course.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": "https://bogart.openmathbooks.org/pdf/ctgd.pdf",
+        "epub": null,
+        "html": null
+      },
+      "file_size_hint": 2581039,
+      "page_count_hint": null,
+      "recommended_for": ["Combinatorics", "Inquiry-Based Learning"]
+    },
+    {
+      "id": "adams-counting-rocks",
+      "title": "Counting Rocks! An Introduction to Combinatorics",
+      "authors": ["Henry Adams", "Kelly Emmrich", "Maria Gillespie", "Shannon Golden", "Rachel Pries"],
+      "edition": null,
+      "subject": "discrete-math",
+      "publisher": "Colorado State University",
+      "license": "cc-by-nc-sa",
+      "description": "The text half of Colorado State's introductory combinatorics course, which pairs each section with one of 47 short lecture videos on the department's YouTube channel. It covers counting, proof techniques, recurrences and generating functions, then turns to graph theory, and most chapters end with an investigation that leads students through a harder problem. The title is a nod to the Rocky Mountains near campus.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": "https://www.mathematicalgemstones.com/maria/OER/CountingRocks!-2025.pdf",
+        "epub": null,
+        "html": null
+      },
+      "file_size_hint": 10685086,
+      "page_count_hint": null,
+      "recommended_for": ["Combinatorics", "Graph Theory"]
+    },
+    {
+      "id": "bender-williamson-foundations-combinatorics",
+      "title": "Foundations of Combinatorics with Applications",
+      "authors": ["Edward A. Bender", "S. Gill Williamson"],
+      "edition": null,
+      "subject": "discrete-math",
+      "publisher": "University of California, San Diego",
+      "license": "free-online",
+      "description": "A fuller combinatorics text from the same UC San Diego pair behind Lectures in Discrete Mathematics. It covers counting, graphs and trees, recursion and generating functions, and ties them to applications in computer science, and Dover also publishes it in print.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://mathweb.ucsd.edu/~ebender/CombText/"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Combinatorics", "Computer Science"]
+    },
+    {
+      "id": "wilf-generatingfunctionology",
+      "title": "generatingfunctionology",
+      "authors": ["Herbert S. Wilf"],
+      "edition": null,
+      "subject": "discrete-math",
+      "publisher": "University of Pennsylvania",
+      "license": "free-online",
+      "description": "A classic on generating functions. Wilf compares a generating function to a clothesline on which a sequence of numbers is hung for display, and the rest of the book is written with the same ease.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://www2.math.upenn.edu/~wilf/DownldGF.html"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Generating Functions", "Combinatorics"]
+    },
+    {
+      "id": "bender-williamson-lectures-discrete-math",
+      "title": "Lectures in Discrete Mathematics",
+      "authors": ["Edward A. Bender", "S. Gill Williamson"],
+      "edition": null,
+      "subject": "discrete-math",
+      "publisher": "University of California, San Diego",
+      "license": "other",
+      "description": "Lecture notes by Edward Bender and Gill Williamson of UC San Diego for a discrete mathematics course. They cover counting, functions, graphs, induction and recursion with an eye toward computer science, written by two combinatorialists who have taught the subject for decades.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://cseweb.ucsd.edu/~gill/BWLectSite/"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Discrete Mathematics", "Computer Science"]
+    },
+    {
+      "id": "zakon-basic-concepts-mathematics",
+      "title": "Basic Concepts of Mathematics",
+      "authors": ["Elias Zakon"],
+      "edition": null,
+      "subject": "proofs",
+      "publisher": "University of Windsor",
+      "license": "cc-by-nc-nd",
+      "description": "Sets, logic and the axiomatic construction of the real numbers. Zakon wrote it as preparation for his own analysis book, and it is a good place to firm up the ground before moving into proof-based mathematics.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "http://www.trillia.com/zakon1.html"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Proofs", "Foundations", "Set Theory"]
+    },
+    {
+      "id": "fields-gentle-introduction-art-mathematics",
+      "title": "A Gentle Introduction to the Art of Mathematics",
+      "authors": ["Joseph E. Fields"],
+      "edition": null,
+      "subject": "proofs",
+      "publisher": "Southern Connecticut State University",
+      "license": "other",
+      "description": "Joseph Fields's book for the transition course into proof-based mathematics. It moves through logic, sets, proof techniques, relations, functions and cardinality at an unhurried pace, which suits a student meeting proofs for the first time.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://osj1961.github.io/giam/"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Proofs", "Transition to Higher Mathematics"]
+    },
+    {
+      "id": "ernst-introduction-proof-ibl",
+      "title": "An Introduction to Proof via Inquiry-Based Learning",
+      "authors": ["Dana C. Ernst"],
+      "edition": null,
+      "subject": "proofs",
+      "publisher": "Northern Arizona University",
+      "license": "cc-by-nc-sa",
+      "description": "Dana Ernst's book for an inquiry-based introduction to proof. It gives definitions, theorems and problems but no proofs, so the students write every proof themselves and present them to the class, which is how the course is meant to be taught.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": "https://danaernst.com/IBL-IntroToProof/IntroToProof.pdf",
+        "epub": null,
+        "html": null
+      },
+      "file_size_hint": 618296,
+      "page_count_hint": null,
+      "recommended_for": ["Proofs", "Inquiry-Based Learning"]
+    },
+    {
+      "id": "sundstrom-mathematical-reasoning",
+      "title": "Mathematical Reasoning: Writing and Proof",
+      "authors": ["Ted Sundstrom"],
+      "edition": null,
+      "subject": "proofs",
+      "publisher": "Grand Valley State University",
+      "license": "cc-by-nc-sa",
+      "description": "Ted Sundstrom's transition-to-proof book puts as much weight on writing as on logic. Each section opens with preview activities, and the book keeps asking students to explain their reasoning in clear sentences, treating a proof as a piece of writing meant for a reader.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://scholarworks.gvsu.edu/books/12/"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Proofs", "Mathematical Writing"]
+    },
+    {
+      "id": "morris-proofs-and-concepts",
+      "title": "Proofs and Concepts: The Fundamentals of Abstract Mathematics",
+      "authors": ["Dave Witte Morris", "Joy Morris"],
+      "edition": null,
+      "subject": "proofs",
+      "publisher": "University of Lethbridge",
+      "license": "cc-by-nc-sa",
+      "description": "A transition book into proof-based mathematics. It uses logic, sets and functions as tools for learning to write proofs.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://deductivepress.ca/dmorris/books/proofs+concepts.html"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Proofs", "Abstract Mathematics"]
+    },
+    {
+      "id": "patrikalakis-maekawa-computational-geometry",
+      "title": "Computational Geometry",
+      "authors": ["Nicholas M. Patrikalakis", "Takashi Maekawa"],
+      "edition": null,
+      "subject": "geometry",
+      "publisher": "MIT",
+      "license": "free-online",
+      "description": "A book that grew out of MIT's computational geometry course. It covers computing the intersections, distances and curvature of curves and surfaces in computer-aided design.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://web.mit.edu/hyperbook/Patrikalakis-Maekawa-Cho/"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Computational Geometry", "CAD"]
+    },
+    {
+      "id": "hitchman-geometry-cosmic-topology",
+      "title": "Geometry with an Introduction to Cosmic Topology",
+      "authors": ["Michael P. Hitchman"],
+      "edition": null,
+      "subject": "geometry",
+      "publisher": "Linfield University",
+      "license": "cc-by-nc-sa",
+      "description": "Michael Hitchman builds Euclidean, hyperbolic and elliptic geometry from Möbius transformations of the complex plane, the way Felix Klein described geometry through its transformations. The book ends by asking what shape the universe might have, which is where the cosmic topology in the title comes in.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": "https://mphitchman.com/geometry/GCTprint.pdf",
+        "epub": null,
+        "html": null
+      },
+      "file_size_hint": 2593498,
+      "page_count_hint": null,
+      "recommended_for": ["Geometry", "Non-Euclidean Geometry", "Cosmology"]
+    },
+    {
+      "id": "yoshiwara-trigonometry",
+      "title": "Trigonometry",
+      "authors": ["Katherine Yoshiwara"],
+      "edition": null,
+      "subject": "geometry",
+      "publisher": "Los Angeles Pierce College",
+      "license": "cc-by-nc-sa",
+      "description": "Yoshiwara's trigonometry book. It covers angles, the unit circle and trigonometric functions through applications and models, as her algebra books do.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": "https://yoshiwaramath.org/pdf/trig.pdf",
+        "epub": null,
+        "html": null
+      },
+      "file_size_hint": 20371211,
+      "page_count_hint": null,
+      "recommended_for": ["Trigonometry", "Precalculus"]
+    },
+    {
+      "id": "pishro-nik-probability-statistics-random-processes",
+      "title": "Introduction to Probability, Statistics, and Random Processes",
+      "authors": ["Hossein Pishro-Nik"],
+      "edition": null,
+      "subject": "probability",
+      "publisher": "University of Massachusetts Amherst",
+      "license": "free-online",
+      "description": "A book that puts probability, statistics and random processes on one site. Every chapter has solved problems and video lectures, and it is widely used by electrical engineering students.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://www.probabilitycourse.com/"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Probability", "Statistics", "Random Processes"]
+    },
+    {
+      "id": "chan-probability-data-science",
+      "title": "Probability for Data Science",
+      "authors": ["Stanley H. Chan"],
+      "edition": null,
+      "subject": "probability",
+      "publisher": "Purdue University",
+      "license": "free-online",
+      "description": "Stanley Chan's probability book written for students heading into data science and machine learning. It connects every topic to computation, with code in Python, MATLAB and Julia, and carries probability through to estimation, regression and hypothesis testing.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://probability4datascience.com/"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Probability", "Data Science", "Machine Learning"]
+    },
+    {
+      "id": "openstax-introductory-statistics-2e",
+      "title": "Introductory Statistics 2e",
+      "authors": ["Barbara Illowsky", "Susan Dean"],
+      "edition": null,
+      "subject": "statistics",
+      "publisher": "OpenStax / Rice University",
+      "license": "cc-by",
+      "description": "Written to be taught at De Anza College, the book lives on today as OpenStax's Introductory Statistics, and the link goes to that newer edition.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://openstax.org/details/books/introductory-statistics-2e"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Introductory Statistics"]
+    },
+    {
+      "id": "bailey-design-comparative-experiments",
+      "title": "Design of Comparative Experiments",
+      "authors": ["R. A. Bailey"],
+      "edition": null,
+      "subject": "statistics",
+      "publisher": "Queen Mary, University of London",
+      "license": "free",
+      "description": "R. A. Bailey's book on experimental design. It explains, with the statistical foundations, how an experiment should be set up before a single data point is collected.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": "https://webspace.maths.qmul.ac.uk/r.a.bailey/bookbeam.pdf",
+        "epub": null,
+        "html": null
+      },
+      "file_size_hint": 921772,
+      "page_count_hint": null,
+      "recommended_for": ["Experimental Design", "Statistics"]
+    },
+    {
+      "id": "hill-lewicki-electronic-statistics",
+      "title": "Electronic Statistics Textbook",
+      "authors": ["T. Hill", "P. Lewicki"],
+      "edition": null,
+      "subject": "statistics",
+      "publisher": "StatSoft / TIBCO",
+      "license": "free-online",
+      "description": "An electronic book that grew out of a statistics software manual. It covers a wide range, from basic concepts to data mining methods, topic by topic like a reference.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://docs.tibco.com/data-science/GUID-FE8CE528-28B3-4898-993D-097A87EF8407-homepage.html"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Statistics", "Data Mining", "Reference"]
+    },
+    {
+      "id": "hastie-tibshirani-friedman-elements-statistical-learning",
+      "title": "The Elements of Statistical Learning",
+      "authors": ["Trevor Hastie", "Robert Tibshirani", "Jerome Friedman"],
+      "edition": null,
+      "subject": "statistics",
+      "publisher": "Stanford University",
+      "license": "free",
+      "description": "The standard reference on statistical learning. It is the more mathematical, more advanced older sibling of An Introduction to Statistical Learning, and the three authors at Stanford give the whole book away for free.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": "https://hastie.su.domains/Papers/ESLII.pdf",
+        "epub": null,
+        "html": "https://hastie.su.domains/ElemStatLearn/"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Statistical Learning", "Machine Learning", "Upper-level Undergraduate"]
+    },
+    {
+      "id": "cetinkaya-rundel-hardin-introduction-modern-statistics",
+      "title": "Introduction to Modern Statistics",
+      "authors": ["Mine Çetinkaya-Rundel", "Johanna Hardin"],
+      "edition": null,
+      "subject": "statistics",
+      "publisher": "OpenIntro",
+      "license": "cc-by-sa",
+      "description": "An introductory statistics book that starts from data rather than formulas. Mine Çetinkaya-Rundel, a Turkish statistician known for her work in statistics education, and Johanna Hardin teach inference through randomization and simulation before the classical theory, and the companion materials use R.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://openintrostat.github.io/ims/"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Introductory Statistics", "Data Science"]
+    },
+    {
+      "id": "stockburger-introductory-statistics",
+      "title": "Introductory Statistics: Concepts, Models, and Applications",
+      "authors": ["David W. Stockburger"],
+      "edition": null,
+      "subject": "statistics",
+      "publisher": "Missouri State University",
+      "license": "free-online",
+      "description": "David Stockburger's introductory statistics book. It explains concepts through models and is written for social science students.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://dwstockburger.com/Introbook/sbk.htm"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Introductory Statistics", "Social Science"]
+    },
+    {
+      "id": "taboga-lectures-probability-statistics-econometrics",
+      "title": "Lectures on Probability, Statistics and Econometrics",
+      "authors": ["Marco Taboga"],
+      "edition": null,
+      "subject": "statistics",
+      "publisher": "Banca d'Italia",
+      "license": "free-online",
+      "description": "The probability, statistics and econometrics site of Marco Taboga, an economist at the Bank of Italy. Each topic moves through a short definition, a proof and solved exercises.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://www.statlect.com/"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Probability", "Statistics", "Econometrics"]
+    },
+    {
+      "id": "stark-sticigui",
+      "title": "SticiGui: Statistics Tools for Internet and Classroom Instruction",
+      "authors": ["Philip B. Stark"],
+      "edition": null,
+      "subject": "statistics",
+      "publisher": "University of California, Berkeley",
+      "license": "free-online",
+      "description": "Philip Stark's introductory statistics book. The pages contain interactive tools, and readers learn the concepts by trying them out.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://www.stat.berkeley.edu/~stark/SticiGui/"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Introductory Statistics"]
+    },
+    {
+      "id": "nordstrom-introduction-game-theory",
+      "title": "Introduction to Game Theory: A Discovery Approach",
+      "authors": ["Jennifer Firkins Nordstrom"],
+      "edition": null,
+      "subject": "applied-math",
+      "publisher": "Linfield University",
+      "license": "free-online",
+      "description": "Jennifer Firkins Nordstrom's introduction to game theory teaches by discovery. Readers first play the games and search for strategies themselves, and the theory is built on those trials.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://nordstrommath.com/IntroGameTheoryText"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Game Theory", "Applied Mathematics"]
+    },
+    {
+      "id": "hanneman-riddle-social-network-methods",
+      "title": "Introduction to Social Network Methods",
+      "authors": ["Robert A. Hanneman", "Mark Riddle"],
+      "edition": null,
+      "subject": "applied-math",
+      "publisher": "University of California, Riverside",
+      "license": "free-online",
+      "description": "An introduction to social network analysis. It explains how to measure who is connected to whom with graphs and matrices, using the UCINET software.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://faculty.ucr.edu/~hanneman/nettext/"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Network Analysis", "Social Science"]
+    },
+    {
+      "id": "yano-math-numerics-programming",
+      "title": "Math, Numerics, and Programming",
+      "authors": ["Masayuki Yano", "James Douglass Penn", "George Konidaris", "Anthony T. Patera"],
+      "edition": null,
+      "subject": "applied-math",
+      "publisher": "MIT OpenCourseWare",
+      "license": "cc-by-nc-sa",
+      "description": "The textbook for MIT's numerical computation course for mechanical engineering students. It teaches mathematics, numerical methods and MATLAB programming together.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": "https://ocw.mit.edu/ans7870/2/2.086/S13/MIT2_086S13_Textbook.pdf",
+        "epub": null,
+        "html": null
+      },
+      "file_size_hint": 18851192,
+      "page_count_hint": null,
+      "recommended_for": ["Numerical Methods", "Scientific Computing", "Engineering"]
+    },
+    {
+      "id": "cinlar-vanderbei-engineering-analysis",
+      "title": "Mathematical Methods of Engineering Analysis",
+      "authors": ["Erhan Çinlar", "Robert J. Vanderbei"],
+      "edition": null,
+      "subject": "applied-math",
+      "publisher": "Princeton University",
+      "license": "free",
+      "description": "A textbook on engineering analysis by Erhan Çinlar and Robert Vanderbei of Princeton. Çinlar is a Turkish mathematician known for his work in probability theory, and the book presents the mathematics engineers use densely and with proofs.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": "https://www.princeton.edu/~rvdb/506book/book.pdf",
+        "epub": null,
+        "html": null
+      },
+      "file_size_hint": 494714,
+      "page_count_hint": null,
+      "recommended_for": ["Applied Analysis", "Engineering Mathematics"]
+    },
+    {
+      "id": "brin-tea-time-numerical-analysis",
+      "title": "Tea Time Numerical Analysis",
+      "authors": ["Leon Q. Brin"],
+      "edition": null,
+      "subject": "applied-math",
+      "publisher": "Southern Connecticut State University",
+      "license": "cc-by-sa",
+      "description": "Leon Brin's introduction to numerical analysis, written in a conversational voice meant to be read with a cup of tea. It covers root finding, interpolation, numerical differentiation and integration, and differential equations, with the algorithms implemented in Octave and MATLAB.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://lqbrin.github.io/tea-time-numerical/"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Numerical Analysis", "Scientific Computing"]
+    },
+    {
+      "id": "daubechies-math-alive",
+      "title": "Math Alive",
+      "authors": ["Ingrid Daubechies"],
+      "edition": null,
+      "subject": "other",
+      "publisher": "Princeton University",
+      "license": "free-online",
+      "description": "A course Ingrid Daubechies designed for students outside mathematics. It explains the mathematics behind everyday technology, from digital audio and images to cryptography.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://web.math.princeton.edu/math_alive/notes.shtml"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Liberal Arts", "Applied Mathematics"]
+    },
+    {
+      "id": "lippman-math-in-society",
+      "title": "Math in Society",
+      "authors": ["David Lippman"],
+      "edition": null,
+      "subject": "other",
+      "publisher": "Pierce College",
+      "license": "cc-by-sa",
+      "description": "David Lippman's open book for students majoring outside mathematics. Most of it needs no algebra, it gathers topics useful in daily life like voting systems, personal finance, statistics and graph theory, and each chapter can be read on its own.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://www.opentextbookstore.com/mathinsociety/"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Liberal Arts", "Quantitative Reasoning"]
+    },
+    {
+      "id": "manes-mathematics-elementary-teachers",
+      "title": "Mathematics for Elementary Teachers",
+      "authors": ["Michelle Manes"],
+      "edition": null,
+      "subject": "other",
+      "publisher": "University of Hawaiʻi at Mānoa",
+      "license": "cc-by-sa",
+      "description": "Michelle Manes wrote this for Math 111 at the University of Hawaiʻi, the course for future elementary school teachers. Rather than reteaching arithmetic, it has readers work through problems and explain why the familiar algorithms work, which is the understanding a teacher needs in front of a class.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://pressbooks-dev.oer.hawaii.edu/math111/front-matter/introduction/"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Elementary Education", "Mathematics for Teachers"]
+    },
+    {
+      "id": "dawkins-college-algebra",
+      "title": "College Algebra",
+      "authors": ["Paul Dawkins"],
+      "edition": null,
+      "subject": "algebra",
+      "publisher": "Lamar University",
+      "license": "free-online",
+      "description": "Dawkins's notes for filling the algebra gaps before calculus. Equations, functions, and exponential and logarithmic functions, all with worked examples.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://tutorial.math.lamar.edu/Classes/Alg/Alg.aspx"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["College Algebra", "Precalculus"]
+    },
+    {
+      "id": "matthews-elementary-linear-algebra",
+      "title": "Elementary Linear Algebra",
+      "authors": ["Keith Matthews"],
+      "edition": null,
+      "subject": "linear-algebra",
+      "publisher": "University of Queensland",
+      "license": "free-online",
+      "description": "Keith Matthews's linear algebra lecture notes from the University of Queensland. Short, direct and full of worked examples.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "http://www.numbertheory.org/book/"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Linear Algebra", "First Course"]
+    },
+    {
+      "id": "kaw-introduction-matrix-algebra",
+      "title": "Introduction to Matrix Algebra",
+      "authors": ["Autar K. Kaw"],
+      "edition": null,
+      "subject": "linear-algebra",
+      "publisher": "University of South Florida",
+      "license": "free-online",
+      "description": "Autar Kaw's matrix algebra book for engineering students, written as preparation for a numerical methods course.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "http://autarkaw.com/books/matrixalgebra/index.html"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Matrix Algebra", "Engineering Mathematics"]
+    },
+    {
+      "id": "guichard-calculus",
+      "title": "Calculus",
+      "authors": ["David Guichard"],
+      "edition": null,
+      "subject": "calculus",
+      "publisher": "Whitman College",
+      "license": "free",
+      "description": "David Guichard's open-licensed calculus book from Whitman College. It covers single and multivariable calculus, and many universities adapt it for their own courses.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": "https://www.whitman.edu/mathematics/calculus/calculus.pdf",
+        "epub": null,
+        "html": "https://www.whitman.edu/mathematics/calculus/"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Calculus I", "Calculus II", "Calculus III"]
+    },
+    {
+      "id": "cain-herod-multivariable-calculus",
+      "title": "Multivariable Calculus",
+      "authors": ["George Cain", "James Herod"],
+      "edition": null,
+      "subject": "calculus",
+      "publisher": "Georgia Institute of Technology",
+      "license": "free-online",
+      "description": "George Cain and James Herod's notes on multivariable calculus, from vectors to curves, surfaces and Stokes's theorem.",
+      "thumbnail_url": null,
+      "download_urls": {
+        "pdf": null,
+        "epub": null,
+        "html": "https://cain.math.gatech.edu/notes/calculus.html"
+      },
+      "file_size_hint": null,
+      "page_count_hint": null,
+      "recommended_for": ["Multivariable Calculus", "Vector Calculus"]
     }
   ]
 }

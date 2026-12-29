@@ -24,6 +24,9 @@ const SUBJECTS = [
   "number-theory",
   "abstract-algebra",
   "real-analysis",
+  "geometry",
+  "proofs",
+  "applied-math",
   "other",
   // Competition prep (Phase 16C)
   "olympiad-general",

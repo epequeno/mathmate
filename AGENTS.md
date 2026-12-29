@@ -166,7 +166,7 @@ Append a new object to the top-level `entries` array. All fields below are expec
 ```
 
 ### Subject taxonomy (reuse existing tags; do not invent new ones without reason)
-Currently in use: `calculus`, `linear-algebra`, `algebra`, `abstract-algebra`, `differential-equations`, `discrete-math`, `number-theory`, `probability`, `statistics`, `olympiad-general`, `olympiad-algebra`, `olympiad-geometry`, `olympiad-number-theory`, `olympiad-combinatorics`, `other`.
+Currently in use: `calculus`, `linear-algebra`, `algebra`, `abstract-algebra`, `differential-equations`, `discrete-math`, `number-theory`, `probability`, `statistics`, `real-analysis`, `geometry`, `proofs`, `applied-math`, `olympiad-general`, `olympiad-algebra`, `olympiad-geometry`, `olympiad-number-theory`, `olympiad-combinatorics`, `other`.
 
 ### License values currently in use
 `cc-by`, `cc-by-sa`, `cc-by-nd`, `cc-by-nc-sa`, `cc-by-nc-nd`, `gpl`, `free`, `free-online`, `other`. Use `free` when the author offers the work free of charge without a stated Creative Commons license; use `free-online` for web-only / read-online-only resources with no downloadable artifact.

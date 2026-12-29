@@ -1,886 +1,518 @@
-/**
- * PracticePage.tsx — Phase 16B
- *
- * Full practice session flow:
- * 1. Problem picker with topic/difficulty/source filters
- * 2. Active problem view with hint ladder integration
- * 3. Outcome recording
- * 4. Problem attempt log
- */
-
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Shuffle, Clock, Check, X, Lightbulb, Play, RotateCcw, BarChart3 } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  Check,
+  ChevronRight,
+  Folder,
+  Lightbulb,
+  Lock,
+  RefreshCw,
+} from "lucide-react";
 import { ProblemBank } from "../lib/api/problemBank";
-import { HintLadderWidget } from "../components/chat/HintLadderWidget";
+import { generateHintLadder } from "../lib/hintLadder";
 import { useChatStore } from "../stores/chatStore";
 import { useConfigStore } from "../stores/configStore";
 import { useProjectStore } from "../stores/projectStore";
-import { useCritiqueStore } from "../stores/critiqueStore";
-import ProofCritiquePanel from "../components/chat/ProofCritiquePanel";
 import { renderMarkdown } from "../lib/renderMarkdown";
 import { sanitize } from "../lib/sanitize";
-import { generateHintLadder } from "../lib/hintLadder";
-import type {
-  CompProblem,
-  ProblemFilter,
-  ProblemTopic,
-  DifficultyTier,
-  ProblemSource,
-  AttemptOutcome,
-  ProblemAttempt,
-  AttemptStats,
-} from "../lib/types";
+import type { AttemptOutcome, CompProblem, ProblemAttempt } from "../lib/types";
+import ProjectSwitcher from "../components/ProjectSwitcher";
+import { formatRelativeTime } from "../lib/format";
 
-// ─── Constants ────────────────────────────────────────────────────────
-
-const TOPICS: { value: ProblemTopic; label: string }[] = [
-  { value: "Algebra", label: "Algebra" },
-  { value: "Combinatorics", label: "Combinatorics" },
-  { value: "Geometry", label: "Geometry" },
-  { value: "NumberTheory", label: "Number Theory" },
-  { value: "Inequalities", label: "Inequalities" },
-  { value: "FunctionalEquations", label: "Functional Equations" },
-  { value: "Probability", label: "Probability" },
+const HINT_TITLES = [
+  "Where to start",
+  "Structure",
+  "Key idea",
+  "Setup and factorization",
 ];
 
-const DIFFICULTIES: { value: DifficultyTier; label: string }[] = [
-  { value: "Amc", label: "AMC" },
-  { value: "Aime", label: "AIME" },
-  { value: "UsamoEasy", label: "USAMO Easy" },
-  { value: "UsamoHard", label: "USAMO Hard" },
-  { value: "ImoEasy", label: "IMO Easy" },
-  { value: "ImoHard", label: "IMO Hard" },
-];
-
-const SOURCES: { value: ProblemSource; label: string }[] = [
-  { value: "Imo", label: "IMO" },
-  { value: "Usamo", label: "USAMO" },
-  { value: "Aime", label: "AIME" },
-  { value: "Amc", label: "AMC" },
-  { value: "Putnam", label: "Putnam" },
-];
-
-const TIMER_OPTIONS = [
-  { value: 0, label: "Off" },
-  { value: 900, label: "15 min" },
-  { value: 1800, label: "30 min" },
-  { value: 2700, label: "45 min" },
-  { value: 3600, label: "60 min" },
-];
-
-type Phase = "picker" | "working" | "outcome" | "done";
-
-// ─── PracticePage ─────────────────────────────────────────────────────
+function difficultyLabel(value: string): string {
+  if (value === "UsamoEasy") return "USAMO Easy";
+  if (value === "UsamoHard") return "USAMO Hard";
+  if (value === "ImoEasy") return "IMO Easy";
+  if (value === "ImoHard") return "IMO Hard";
+  if (value === "Aime") return "AIME";
+  if (value === "Amc") return "AMC";
+  return value;
+}
 
 export default function PracticePage() {
   const navigate = useNavigate();
+  const currentProject = useProjectStore((s) => s.currentProject);
+  const providers = useConfigStore((s) => s.providers);
+  const setInputText = useChatStore((s) => s.setInputText);
 
-  // ── Filter state ──────────────────────────────────────────────────
-  const [selectedTopics, setSelectedTopics] = useState<ProblemTopic[]>([]);
-  const [selectedDifficulties, setSelectedDifficulties] = useState<DifficultyTier[]>([]);
-  const [selectedSources, setSelectedSources] = useState<ProblemSource[]>([]);
   const [problems, setProblems] = useState<CompProblem[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [stats, setStats] = useState<AttemptStats | null>(null);
+  const [attempts, setAttempts] = useState<ProblemAttempt[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  // ── Session state ─────────────────────────────────────────────────
-  const [phase, setPhase] = useState<Phase>("picker");
-  const [problem, setProblem] = useState<CompProblem | null>(null);
-  const [timerDuration, setTimerDuration] = useState(1800);
-  const [timeRemaining, setTimeRemaining] = useState(1800);
-  const [timerRunning, setTimerRunning] = useState(false);
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
-  const [scratch, setScratch] = useState("");
+  const [attempt, setAttempt] = useState("");
+  const [attemptSubmitted, setAttemptSubmitted] = useState(false);
   const [hints, setHints] = useState<string[]>([]);
   const [hintsRevealed, setHintsRevealed] = useState(0);
-  const [hintsUsed, setHintsUsed] = useState(0);
-  const [hintLadderAttempt, setHintLadderAttempt] = useState("");
   const [hintLoading, setHintLoading] = useState(false);
-  const [attempts, setAttempts] = useState<ProblemAttempt[]>([]);
+  const [hintError, setHintError] = useState<string | null>(null);
+  const [outcome, setOutcome] = useState<AttemptOutcome | null>(null);
+  const [savedToVault, setSavedToVault] = useState(false);
+  const [savedAttempt, setSavedAttempt] = useState(false);
+  const [saveToVault, setSaveToVault] = useState(true);
 
-  // ── Outcome state ─────────────────────────────────────────────────
-  const [outcome, setOutcome] = useState<AttemptOutcome>("Solved");
-  const [outcomeNotes, setOutcomeNotes] = useState("");
+  const activeVault = useMemo(() => {
+    if (!currentProject) return null;
+    return currentProject.vaults.find((v) => v.id === currentProject.active_vault_id) ?? currentProject.vaults[0] ?? null;
+  }, [currentProject]);
 
-  // ── Timer effect ──────────────────────────────────────────────────
-  useEffect(() => {
-    if (!timerRunning) return;
-    const interval = setInterval(() => {
-      setTimeRemaining((t) => {
-        if (t <= 1) {
-          setTimerRunning(false);
-          return 0;
-        }
-        return t - 1;
-      });
-      setElapsedSeconds((e) => e + 1);
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [timerRunning]);
-
-  // ── Load problems on mount ───────────────────────────────────────
-  useEffect(() => {
-    loadProblems();
-    loadAttempts();
-  }, []);
-
-  const loadProblems = useCallback(async () => {
+  const load = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
-      const filter: ProblemFilter = {};
-      if (selectedTopics.length > 0) filter.topics = selectedTopics;
-      if (selectedDifficulties.length > 0) filter.difficulties = selectedDifficulties;
-      if (selectedSources.length > 0) filter.sources = selectedSources;
-      const result = await ProblemBank.list(filter);
-      setProblems(result || []);
+      const [rows, log] = await Promise.all([
+        ProblemBank.list({ limit: 40 }).catch(() => []),
+        ProblemBank.listAttempts().catch(() => []),
+      ]);
+      setProblems(rows ?? []);
+      setAttempts(log ?? []);
+      const first = rows?.[0]?.id ?? null;
+      setSelectedId((current) => (current && rows?.some((r) => r.id === current) ? current : first));
     } catch (err) {
-      console.error("Failed to load problems:", err);
+      setLoadError(err instanceof Error ? err.message : String(err));
     } finally {
       setLoading(false);
     }
-  }, [selectedTopics, selectedDifficulties, selectedSources]);
-
-  const loadAttempts = useCallback(async () => {
-    try {
-      const result = await ProblemBank.listAttempts();
-      setAttempts(result || []);
-    } catch {}
-    try {
-      const s = await ProblemBank.getStats();
-      setStats(s);
-    } catch {}
   }, []);
 
-  // ── Random pick ──────────────────────────────────────────────────
-  const handleRandom = useCallback(async () => {
-    setLoading(true);
-    try {
-      const filter: ProblemFilter = {};
-      if (selectedTopics.length > 0) filter.topics = selectedTopics;
-      if (selectedDifficulties.length > 0) filter.difficulties = selectedDifficulties;
-      if (selectedSources.length > 0) filter.sources = selectedSources;
-      // Exclude solved problems
-      const solvedIds = attempts.filter((a) => a.outcome === "Solved").map((a) => a.problem_id);
-      if (solvedIds.length > 0) filter.exclude_ids = solvedIds;
-      filter.limit = 1;
-      const result = await ProblemBank.random(filter);
-      if (result) {
-        setProblem(result);
-        setPhase("working");
-        setScratch("");
-        setHints([]);
-        setHintsRevealed(0);
-        setHintsUsed(0);
-        setHintLadderAttempt("");
-        setTimeRemaining(timerDuration);
-        setElapsedSeconds(0);
-        setTimerRunning(false);
-      }
-    } catch (err) {
-      console.error("Failed to pick random problem:", err);
-    } finally {
-      setLoading(false);
-    }
-  }, [selectedTopics, selectedDifficulties, selectedSources, attempts, timerDuration]);
+  useEffect(() => {
+    void load();
+  }, [load]);
 
-  // ── Timer controls ────────────────────────────────────────────────
-  const toggleTimer = useCallback(() => {
-    if (timerDuration === 0) return;
-    setTimerRunning((r) => !r);
-  }, [timerDuration]);
+  useEffect(() => {
+    setSaveToVault(Boolean(activeVault));
+  }, [activeVault?.id]);
 
-  const formatTime = (seconds: number) => {
-    const m = Math.floor(seconds / 60);
-    const s = seconds % 60;
-    return `${m}:${s.toString().padStart(2, "0")}`;
+  const selected = problems.find((p) => p.id === selectedId) ?? problems[0] ?? null;
+  const selectedAttempts = useMemo(
+    () => attempts.filter((a) => a.problem_id === selectedId),
+    [attempts, selectedId],
+  );
+
+  const resetAttemptState = useCallback(() => {
+    setAttempt("");
+    setAttemptSubmitted(false);
+    setHints([]);
+    setHintsRevealed(0);
+    setHintError(null);
+    setOutcome(null);
+    setSavedToVault(false);
+    setSavedAttempt(false);
+  }, []);
+
+  const selectProblem = (id: string) => {
+    setSelectedId(id);
+    resetAttemptState();
   };
 
-  // ── Hint ladder handlers ──────────────────────────────────────────
-  const handleGenerateHints = useCallback(
-    async (problemStatement: string, attempt: string): Promise<string[]> => {
-      setHintLoading(true);
+  const generateHints = useCallback(async () => {
+    if (!selected || hintLoading) return;
+    const provider = providers[0];
+    if (!provider) {
+      setHintError("Configure a provider in Settings to generate hints.");
+      return;
+    }
+    setHintLoading(true);
+    setHintError(null);
+    try {
+      const store = useChatStore.getState();
+      const model = store.model || store.currentSession?.header.model || provider.default_model || "";
+      const result = await generateHintLadder(selected.statement, attempt.trim(), model, provider);
+      setHints(result.hints);
+      setHintsRevealed(1);
+    } catch (err) {
+      setHintError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setHintLoading(false);
+    }
+  }, [selected, providers, hintLoading, attempt]);
+
+  const handleSubmitAttempt = useCallback(() => {
+    if (!attempt.trim()) {
+      setHintError("Write something you have tried first — even “I don’t know where to start” counts.");
+      return;
+    }
+    setAttemptSubmitted(true);
+    setHintError(null);
+    if (hints.length === 0) {
+      void generateHints();
+    }
+  }, [attempt, hints.length, generateHints]);
+
+  const handleRevealHint = useCallback(() => {
+    if (!attemptSubmitted) return;
+    if (hints.length === 0) {
+      void generateHints();
+      return;
+    }
+    if (hintsRevealed < hints.length) setHintsRevealed((n) => n + 1);
+  }, [attemptSubmitted, hints.length, hintsRevealed, generateHints]);
+
+  const persistAttempt = useCallback(
+    async (result: AttemptOutcome) => {
+      if (!selected || !currentProject) return;
+      const now = new Date().toISOString();
+      const record: ProblemAttempt = {
+        problem_id: selected.id,
+        session_id: crypto.randomUUID(),
+        timestamp: now,
+        elapsed_seconds: 0,
+        outcome: result,
+        hints_used: hintsRevealed,
+        notes: attempt.trim(),
+      };
       try {
-        const store = useChatStore.getState();
-        const model = store.model || store.currentSession?.header.model || "";
-        const providerName = store.provider || store.currentSession?.header.provider || "";
-        const configStore = useConfigStore.getState();
-        const provider =
-          configStore.providers.find((p) => p.name === providerName) ?? configStore.providers[0];
-
-        if (!provider) throw new Error("No API provider configured");
-
-        const result = await generateHintLadder(problemStatement, attempt, model, provider);
-        const newHints = result.hints;
-        setHints(newHints);
-        setHintsRevealed(1);
-        return newHints;
-      } catch (err: any) {
-        throw err;
-      } finally {
-        setHintLoading(false);
+        await ProblemBank.saveAttempt(record);
+        setSavedAttempt(true);
+        setAttempts((prev) => [record, ...prev]);
+        if (saveToVault && activeVault) {
+          await ProblemBank.saveAttemptNote({
+            problemId: selected.id,
+            source: selected.source,
+            year: selected.year,
+            number: selected.number,
+            difficulty: selected.difficulty,
+            topics: selected.topics,
+            statement: selected.statement,
+            outcome: result,
+            hintsUsed: hintsRevealed,
+            elapsedSeconds: 0,
+            notes: attempt.trim() || "(no notes recorded)",
+            vaultPath: activeVault.path,
+          });
+          setSavedToVault(true);
+        }
+      } catch (err) {
+        console.error("[practice] failed to save attempt:", err);
       }
     },
-    [],
+    [selected, currentProject, hintsRevealed, attempt, saveToVault, activeVault],
   );
 
-  const handleHintLadderOutcome = useCallback(
-    (solved: boolean, used: number) => {
-      setHintsUsed(used);
-    },
-    [],
-  );
+  const handleSolved = useCallback(() => {
+    if (!selected) return;
+    setOutcome("Solved");
+    void persistAttempt("Solved");
+  }, [selected, persistAttempt]);
 
-  const handleHintLadderUpdate = useCallback(
-    (updated: Partial<{ hints: string[]; hintsRevealed: number; solved: boolean | null; hintsUsed: number }>) => {
-      if (updated.hints) setHints(updated.hints);
-      if (updated.hintsRevealed !== undefined) setHintsRevealed(updated.hintsRevealed);
-      if (updated.hintsUsed !== undefined) setHintsUsed(updated.hintsUsed);
-    },
-    [],
-  );
+  const handleStuck = useCallback(() => {
+    if (!selected) return;
+    setOutcome("Stuck");
+    if (hints.length > 0) setHintsRevealed(hints.length);
+    void persistAttempt("Stuck");
+  }, [selected, hints.length, persistAttempt]);
 
-  // ── Submit outcome ────────────────────────────────────────────────
-  const handleSubmitOutcome = useCallback(async () => {
-    if (!problem) return;
+  const handleAskTutor = useCallback(() => {
+    if (!selected) return;
+    setInputText(`Help me get started on this problem:\n\n${selected.statement}`);
+    navigate("/chat");
+  }, [selected, setInputText, navigate]);
 
-    const attempt: ProblemAttempt = {
-      problem_id: problem.id,
-      session_id: crypto.randomUUID(),
-      timestamp: new Date().toISOString(),
-      elapsed_seconds: elapsedSeconds,
-      outcome,
-      hints_used: hintsUsed,
-      notes: outcomeNotes,
-    };
+  const selectedLabel = selected
+    ? selected.source === "Custom"
+      ? `Problem ${selected.number}`
+      : `${selected.source} ${selected.year}, Problem ${selected.number}`
+    : "No problem selected";
 
-    try {
-      await ProblemBank.saveAttempt(attempt);
-
-      // Also generate a vault note if a vault is configured
-      const project = useProjectStore.getState().currentProject;
-      const vaultPath = project?.vaults?.[0]?.path || project?.vault_path;
-      if (vaultPath) {
-        ProblemBank.saveAttemptNote({
-          problemId: problem.id,
-          source: problem.source,
-          year: problem.year,
-          number: problem.number,
-          difficulty: problem.difficulty,
-          topics: problem.topics,
-          statement: problem.statement,
-          outcome,
-          hintsUsed,
-          elapsedSeconds,
-          notes: outcomeNotes || "(no notes recorded)",
-          vaultPath,
-        }).catch((err) => console.error("Failed to save attempt note:", err));
-      }
-
-      setPhase("done");
-      loadAttempts();
-      loadProblems();
-    } catch (err) {
-      console.error("Failed to save attempt:", err);
-    }
-  }, [problem, elapsedSeconds, outcome, hintsUsed, outcomeNotes, loadAttempts, loadProblems]);
-
-  // ── Styling ───────────────────────────────────────────────────────
-  const containerStyle: React.CSSProperties = {
-    padding: "24px 32px",
-    maxWidth: 900,
-    margin: "0 auto",
-    display: "flex",
-    flexDirection: "column",
-    gap: 20,
-  };
-
-  const cardStyle: React.CSSProperties = {
-    background: "var(--color-surface)",
-    border: "1px solid var(--color-border)",
-    borderRadius: 8,
-    padding: 16,
-  };
-
-  const btnStyle: React.CSSProperties = {
-    display: "flex",
-    alignItems: "center",
-    gap: 6,
-    padding: "7px 14px",
-    border: "1px solid var(--color-border)",
-    borderRadius: 6,
-    background: "var(--color-bg)",
-    color: "var(--color-text-primary)",
-    fontSize: 12,
-    fontWeight: 600,
-    cursor: "pointer",
-  };
-
-  const primaryBtnStyle: React.CSSProperties = {
-    ...btnStyle,
-    background: "var(--color-accent)",
-    color: "#fff",
-    border: "none",
-  };
-
-  const badgeStyle: React.CSSProperties = {
-    display: "inline-flex",
-    alignItems: "center",
-    gap: 4,
-    padding: "2px 8px",
-    borderRadius: 4,
-    fontSize: 11,
-    fontWeight: 600,
-  };
-
-  // ── Render ────────────────────────────────────────────────────────
   return (
-    <div style={containerStyle}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
-        <BarChart3 size={18} />
-        <h1 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>Practice</h1>
-
-        {/* Stats badge */}
-        {stats && (
-          <span
-            style={{
-              ...badgeStyle,
-              background: "var(--color-accent-subtle)",
-              color: "var(--color-accent)",
-              marginLeft: "auto",
-            }}
-          >
-            {stats.total_attempted} solved · {stats.solved}/{stats.total_attempted} ({stats.total_attempted > 0 ? Math.round((stats.solved / stats.total_attempted) * 100) : 0}%)
-          </span>
-        )}
-
-        <button onClick={() => navigate("/chat")} style={btnStyle}>
-          <X size={12} />
-          Back to Chat
-        </button>
-      </div>
-
-      {phase === "picker" && (
-        <>
-          {/* ── Filters ──────────────────────── */}
-          <div style={cardStyle}>
-            <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 10 }}>Filters</div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>
-              {/* Topics */}
-              <div>
-                <div style={{ fontSize: 11, color: "var(--color-text-tertiary)", marginBottom: 4 }}>Topic</div>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
-                  {TOPICS.map((t) => (
-                    <ChipButton
-                      key={t.value}
-                      label={t.label}
-                      selected={selectedTopics.includes(t.value)}
-                      onClick={() =>
-                        setSelectedTopics((prev) =>
-                          prev.includes(t.value) ? prev.filter((x) => x !== t.value) : [...prev, t.value],
-                        )
-                      }
-                    />
-                  ))}
-                </div>
-              </div>
-
-              {/* Difficulty */}
-              <div>
-                <div style={{ fontSize: 11, color: "var(--color-text-tertiary)", marginBottom: 4 }}>Difficulty</div>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
-                  {DIFFICULTIES.map((d) => (
-                    <ChipButton
-                      key={d.value}
-                      label={d.label}
-                      selected={selectedDifficulties.includes(d.value)}
-                      onClick={() =>
-                        setSelectedDifficulties((prev) =>
-                          prev.includes(d.value) ? prev.filter((x) => x !== d.value) : [...prev, d.value],
-                        )
-                      }
-                    />
-                  ))}
-                </div>
-              </div>
-
-              {/* Source */}
-              <div>
-                <div style={{ fontSize: 11, color: "var(--color-text-tertiary)", marginBottom: 4 }}>Source</div>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
-                  {SOURCES.map((s) => (
-                    <ChipButton
-                      key={s.value}
-                      label={s.label}
-                      selected={selectedSources.includes(s.value)}
-                      onClick={() =>
-                        setSelectedSources((prev) =>
-                          prev.includes(s.value) ? prev.filter((x) => x !== s.value) : [...prev, s.value],
-                        )
-                      }
-                    />
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Timer selector */}
-            <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 12 }}>
-              <Clock size={13} />
-              <span style={{ fontSize: 12, color: "var(--color-text-secondary)" }}>Timer:</span>
-              <select
-                value={timerDuration}
-                onChange={(e) => setTimerDuration(Number(e.target.value))}
-                style={{
-                  padding: "4px 8px",
-                  border: "1px solid var(--color-border)",
-                  borderRadius: 4,
-                  fontSize: 12,
-                  background: "var(--color-bg)",
-                }}
-              >
-                {TIMER_OPTIONS.map((t) => (
-                  <option key={t.value} value={t.value}>{t.label}</option>
-                ))}
-              </select>
-            </div>
+    <div className="page" style={{ paddingBottom: 12 }}>
+      <div className="page-inner" style={{ flex: 1, minHeight: 0 }}>
+        <div className="page-header">
+          <div className="page-title-line">
+            <h1 className="page-title">Practice</h1>
+            <span className="page-subtitle">Revisit problems without opening a book.</span>
           </div>
-
-          {/* ── Action buttons ────────────── */}
-          <div style={{ display: "flex", gap: 10 }}>
-            <button onClick={handleRandom} style={primaryBtnStyle} disabled={loading}>
-              {loading ? (
-                "Loading…"
-              ) : (
-                <>
-                  <Shuffle size={14} />
-                  Random Problem
-                </>
-              )}
-            </button>
-            <button onClick={loadProblems} style={btnStyle} disabled={loading}>
-              <RotateCcw size={12} />
-              Refresh{loading ? "ing…" : ""}
-            </button>
+          <div className="page-actions">
+            <button type="button" className="link" onClick={() => navigate("/desk")}>Back to Desk →</button>
+            <ProjectSwitcher />
           </div>
+        </div>
 
-          {/* ── Available problems ──────────── */}
-          {problems.length > 0 && (
-            <div style={cardStyle}>
-              <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>
-                Available problems ({problems.length})
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                {problems.slice(0, 20).map((p) => {
-                  const attempted = attempts.find((a) => a.problem_id === p.id);
-                  return (
-                    <div
-                      key={p.id}
-                      onClick={() => {
-                        setProblem(p);
-                        setPhase("working");
-                        setScratch("");
-                        setHints([]);
-                        setHintsRevealed(0);
-                        setHintsUsed(0);
-                        setHintLadderAttempt("");
-                        setTimeRemaining(timerDuration);
-                        setElapsedSeconds(0);
-                        setTimerRunning(false);
-                      }}
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 8,
-                        padding: "6px 10px",
-                        borderRadius: 6,
-                        cursor: "pointer",
-                        fontSize: 12,
-                      }}
-                      onMouseEnter={(e) => (e.currentTarget.style.background = "var(--color-bg)")}
-                      onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
-                    >
-                      <span style={{ fontWeight: 600, whiteSpace: "nowrap" }}>{p.id}</span>
-                      <DifficultyBadge difficulty={p.difficulty} />
-                      <span style={{ color: "var(--color-text-tertiary)", fontSize: 11 }}>
-                        {p.source} {p.year} · P{p.number}
-                      </span>
-                      {attempted && (
-                        <span style={{ marginLeft: "auto" }}>
-                          <OutcomeIcon outcome={attempted.outcome} />
-                        </span>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
+        <div className="practice-layout">
+          <aside className="practice-side">
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+              <h2 style={{ fontFamily: "var(--font-display)", fontSize: 18, fontWeight: 500 }}>Revisit</h2>
+              <button type="button" className="link-muted" onClick={() => void load()}>
+                <RefreshCw size={12} /> Refresh
+              </button>
             </div>
-          )}
 
-          {/* ── Problem log ─────────────────── */}
-          {attempts.length > 0 && <ProblemLogSection attempts={attempts} />}
-        </>
-      )}
-
-      {phase === "working" && problem && (
-        <>
-          {/* ── Active problem ────────────────── */}
-          <div style={cardStyle}>
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 8,
-                marginBottom: 12,
-                fontSize: 12,
-                fontWeight: 600,
-              }}
-            >
-              <span>
-                {problem.source} {problem.year}, Problem {problem.number}
-              </span>
-              <DifficultyBadge difficulty={problem.difficulty} />
-              {problem.topics.map((t) => (
-                <span key={t} style={{ ...badgeStyle, background: "var(--color-bg)", color: "var(--color-text-secondary)" }}>
-                  {t}
-                </span>
-              ))}
-
-              {/* Timer */}
-              {timerDuration > 0 && (
-                <span
-                  style={{
-                    marginLeft: "auto",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 6,
-                    fontSize: 13,
-                    fontWeight: 700,
-                    fontVariantNumeric: "tabular-nums",
-                    color: timerRunning && timeRemaining < 60 ? "var(--color-red)" : "var(--color-text-primary)",
-                  }}
-                >
-                  <Clock size={13} />
-                  {formatTime(timeRemaining)}
+            {loading ? (
+              <div className="field-caption">Loading problems…</div>
+            ) : loadError ? (
+              <div className="error-box" style={{ fontSize: 12 }}>{loadError}</div>
+            ) : problems.length === 0 ? (
+              <div className="notes-empty">
+                <span className="circle"><Lightbulb size={19} /></span>
+                <div style={{ fontSize: 14, fontWeight: 500 }}>No practice problems yet</div>
+                <p className="field-caption">Problems available in the problem bank will appear here.</p>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => void load()}>
+                  <RefreshCw size={13} /> Refresh
+                </button>
+              </div>
+            ) : (
+              problems.slice(0, 12).map((problem) => {
+                const past = attempts.filter((a) => a.problem_id === problem.id);
+                const solved = past.some((a) => a.outcome === "Solved");
+                const active = problem.id === selected?.id;
+                const label = problem.source === "Custom" ? `Problem ${problem.number}` : `${problem.source} ${problem.year}, Problem ${problem.number}`;
+                return (
                   <button
-                    onClick={toggleTimer}
-                    style={{
-                      ...btnStyle,
-                      padding: "3px 8px",
-                      fontSize: 11,
-                    }}
+                    key={problem.id}
+                    type="button"
+                    className={`problem-card${active ? " active" : ""}`}
+                    onClick={() => selectProblem(problem.id)}
                   >
-                    {timerRunning ? <X size={10} /> : <Play size={10} />}
+                    <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+                      <span style={{ fontFamily: "var(--font-display)", fontSize: 15, fontWeight: 500, lineHeight: "21px" }}>
+                        {label}
+                      </span>
+                      {active && <span className="link" style={{ fontSize: 11 }}>Selected</span>}
+                    </div>
+                    <span className="field-caption">
+                      {problem.topics.join(", ") || "Mathematics"} · {difficultyLabel(problem.difficulty)}
+                    </span>
+                    <span className="field-caption">
+                      {past.length > 0
+                        ? `${solved ? "Previously solved" : "Attempted"} · ${past[0].hints_used} hint${past[0].hints_used === 1 ? "" : "s"} used · ${formatRelativeTime(past[0].timestamp)}`
+                        : "Not started"}
+                    </span>
+                    {solved && (
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6, paddingTop: 2, fontSize: 11.5, fontWeight: 500, color: "var(--color-accent)" }}>
+                        <RefreshCw size={12} /> Fresh attempt available
+                      </span>
+                    )}
                   </button>
-                </span>
-              )}
-            </div>
-
-            {/* Problem statement */}
-            <div
-              className="markdown-body"
-              style={{ fontSize: 14, lineHeight: 1.6, marginBottom: 16 }}
-              dangerouslySetInnerHTML={{
-                __html: sanitize(renderMarkdown(problem.statement)),
-              }}
-            />
-
-            {/* Hint ladder */}
-            {phase === "working" && (
-              <div style={{ marginBottom: 16 }}>
-                <HintLadderWidget
-                  segment={{
-                    id: "practice",
-                    ts: new Date().toISOString(),
-                    type: "hint-ladder",
-                    problem: problem.statement,
-                    attempt: hintLadderAttempt,
-                    hints,
-                    hintsRevealed,
-                    solved: null,
-                    hintsUsed,
-                  }}
-                  onUpdate={(updated) => {
-                    if (updated.attempt !== undefined) setHintLadderAttempt(updated.attempt);
-                    if (updated.hints) setHints(updated.hints);
-                    if (updated.hintsRevealed !== undefined) setHintsRevealed(updated.hintsRevealed);
-                    if (updated.hintsUsed !== undefined) setHintsUsed(updated.hintsUsed);
-                  }}
-                  onGenerateHints={handleGenerateHints}
-                  onOutcome={handleHintLadderOutcome}
-                />
-              </div>
+                );
+              })
             )}
 
-            {/* Scratch area */}
-            <div style={{ marginBottom: 12 }}>
-              <div style={{ fontSize: 11, fontWeight: 600, color: "var(--color-text-tertiary)", marginBottom: 4, textTransform: "uppercase", letterSpacing: "0.06em" }}>
-                Scratch / Working
+            <div className="accent-box" style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 12, lineHeight: "17px" }}>
+              <Lightbulb size={14} style={{ color: "var(--color-accent)", flexShrink: 0, marginTop: 2 }} />
+              Practice works without a book open. You can also start from a problem in your book or from “Try a problem independently” on Desk.
+            </div>
+            <p className="field-caption" style={{ fontSize: 11.5 }}>
+              No streaks, scores or mastery estimates. History only helps you find the problem again.
+            </p>
+          </aside>
+
+          {selected ? (
+            <section className="practice-card">
+              <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
+                <div>
+                  <h2 style={{ fontFamily: "var(--font-display)", fontSize: 21, fontWeight: 500, lineHeight: "28px" }}>
+                    Fresh attempt · {selectedLabel}
+                  </h2>
+                  <div className="field-caption" style={{ paddingTop: 2 }}>
+                    {selected.topics.join(", ") || "Mathematics"} · {difficultyLabel(selected.difficulty)}
+                  </div>
+                </div>
+                <button type="button" className="link" onClick={() => navigate("/desk")}>Exit to Desk →</button>
               </div>
-              <textarea
-                value={scratch}
-                onChange={(e) => setScratch(e.target.value)}
-                style={{
-                  width: "100%",
-                  minHeight: 80,
-                  padding: "8px 10px",
-                  border: "1px solid var(--color-border)",
-                  borderRadius: 6,
-                  background: "var(--color-bg)",
-                  color: "var(--color-text-primary)",
-                  fontSize: 13,
-                  fontFamily: "monospace",
-                  resize: "vertical",
-                  outline: "none",
-                  boxSizing: "border-box",
-                }}
-                placeholder="Write your working here..."
-              />
-            </div>
 
-            {/* Submit button */}
-            <button
-              onClick={() => setPhase("outcome")}
-              style={primaryBtnStyle}
-            >
-              Submit Attempt
-            </button>
-          </div>
-        </>
-      )}
+              <div className="muted-box" style={{ padding: "12px 14px" }}>
+                <div
+                  className="markdown-body"
+                  style={{ fontFamily: "var(--font-display)", fontSize: 15.5, lineHeight: "23px" }}
+                  dangerouslySetInnerHTML={{ __html: sanitize(renderMarkdown(selected.statement)) }}
+                />
+              </div>
 
-      {phase === "outcome" && problem && (
-        <div style={cardStyle}>
-          <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 12 }}>Record Outcome</div>
+              <div className="stepper">
+                <span className="stepper-step active"><span className="stepper-dot active" /> Attempt</span>
+                <span className="stepper-line" />
+                <span className={`stepper-step${attemptSubmitted ? " active" : ""}`}><span className={`stepper-dot${attemptSubmitted ? " active" : ""}`} /> Hints</span>
+                <span className="stepper-line" />
+                <span className={`stepper-step${outcome ? " active" : ""}`}><span className={`stepper-dot${outcome ? " active" : ""}`} /> Done</span>
+              </div>
 
-          <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
-            {([
-              { value: "Solved" as AttemptOutcome, label: "Solved", icon: Check },
-              { value: "PartialProgress" as AttemptOutcome, label: "Partial", icon: Lightbulb },
-              { value: "Stuck" as AttemptOutcome, label: "Stuck", icon: X },
-              { value: "GaveUp" as AttemptOutcome, label: "Gave Up", icon: X },
-            ]).map((opt) => (
-              <button
-                key={opt.value}
-                onClick={() => setOutcome(opt.value)}
-                style={{
-                  flex: 1,
-                  padding: "8px 12px",
-                  border: `1px solid ${outcome === opt.value ? "var(--color-accent)" : "var(--color-border)"}`,
-                  borderRadius: 6,
-                  background: outcome === opt.value ? "var(--color-accent-subtle)" : "transparent",
-                  color: "var(--color-text-primary)",
-                  fontSize: 12,
-                  fontWeight: 600,
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: 4,
-                }}
-              >
-                <opt.icon size={12} />
-                {opt.label}
-              </button>
-            ))}
-          </div>
+              {outcome ? (
+                <div className="accent-box" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 500 }}>
+                    <span style={{ width: 22, height: 22, borderRadius: "50%", background: "var(--color-accent)", color: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+                      <Check size={13} />
+                    </span>
+                    {outcome === "Solved" ? "Solved" : "Solution revealed"}
+                  </div>
+                  <div style={{ fontSize: 12.5, lineHeight: "18px" }}>
+                    {savedAttempt ? "Attempt saved to your practice log." : "Saving attempt…"}
+                    {savedToVault && activeVault ? ` Saved to ${activeVault.name}${currentProject?.vaults.some((v) => v.id === activeVault.id) ? "" : ""}.` : ""}
+                    {savedToVault ? " Hint history and timing are not included." : ""}
+                  </div>
+                  {selected.solution_sketch && outcome === "Stuck" && (
+                    <div className="markdown-body" style={{ fontSize: 13.5, lineHeight: "20px" }}>
+                      <div dangerouslySetInnerHTML={{ __html: sanitize(renderMarkdown(selected.solution_sketch)) }} />
+                    </div>
+                  )}
+                  <div style={{ display: "flex", gap: 10, alignItems: "center", paddingTop: 4, flexWrap: "wrap" }}>
+                    <button type="button" className="btn btn-secondary" onClick={resetAttemptState}>
+                      <RefreshCw size={14} /> Try a fresh attempt
+                    </button>
+                    <button type="button" className="link" onClick={() => navigate("/desk")}>Back to Desk →</button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div style={{ fontSize: 18, fontFamily: "var(--font-display)", fontWeight: 500, lineHeight: "24px" }}>
+                    What have you tried?
+                  </div>
+                  <div className="attempt-box">
+                    <textarea
+                      value={attempt}
+                      onChange={(e) => setAttempt(e.target.value)}
+                      placeholder="Write your setup, observations, or partial work…"
+                      aria-label="Your attempt"
+                    />
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <span className="field-caption" style={{ fontSize: 11.5 }}>
+                        Draft kept · no timer or score
+                      </span>
+                      <span className="field-caption" style={{ fontSize: 11.5 }}>
+                        {hintsRevealed} of 4 hints revealed
+                      </span>
+                    </div>
+                  </div>
 
-          <div style={{ marginBottom: 12 }}>
-            <div style={{ fontSize: 11, fontWeight: 600, color: "var(--color-text-tertiary)", marginBottom: 4, textTransform: "uppercase", letterSpacing: "0.06em" }}>
-              Notes (optional)
-            </div>
-            <textarea
-              value={outcomeNotes}
-              onChange={(e) => setOutcomeNotes(e.target.value)}
-              style={{
-                width: "100%",
-                minHeight: 64,
-                padding: "8px 10px",
-                border: "1px solid var(--color-border)",
-                borderRadius: 6,
-                background: "var(--color-bg)",
-                fontSize: 13,
-                fontFamily: "inherit",
-                resize: "vertical",
-                outline: "none",
-                boxSizing: "border-box",
-              }}
-              placeholder="Summarize your key insight or where you got stuck..."
-            />
-          </div>
+                  {hintError && (
+                    <div className="error-box" style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12 }}>
+                      <AlertTriangle size={14} style={{ color: "var(--color-red)" }} />
+                      {hintError}
+                    </div>
+                  )}
 
-          <div style={{ display: "flex", gap: 8, fontSize: 12, color: "var(--color-text-secondary)", marginBottom: 12 }}>
-            <span>Time: {formatTime(elapsedSeconds)}</span>
-            <span>·</span>
-            <span>Hints used: {hintsUsed}</span>
-          </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                    <button type="button" className="btn btn-primary" onClick={handleSubmitAttempt} disabled={hintLoading}>
+                      {hintLoading ? "Checking…" : "Check my work"}
+                    </button>
+                    <button type="button" className="btn btn-secondary" onClick={handleSolved}>I solved it</button>
+                    <button type="button" className="btn btn-secondary" onClick={handleStuck}>I’m stuck</button>
+                    <button
+                      type="button"
+                      className="link"
+                      style={{ fontSize: 12 }}
+                      onClick={() => {
+                        setAttempt("I don’t know where to start.");
+                        setAttemptSubmitted(true);
+                        if (hints.length === 0) void generateHints();
+                      }}
+                    >
+                      I don’t know where to start
+                    </button>
+                  </div>
 
-          <div style={{ display: "flex", gap: 8 }}>
-            <button onClick={handleSubmitOutcome} style={primaryBtnStyle}>
-              <Check size={13} />
-              Save &amp; Done
-            </button>
-            <button onClick={() => setPhase("working")} style={btnStyle}>
-              Back to Problem
-            </button>
-          </div>
+                  <div className="card" style={{ padding: "12px 14px", display: "flex", flexDirection: "column", gap: 8 }}>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+                      <span style={{ fontSize: 12.5, fontWeight: 500 }}>Hints</span>
+                      <span className="field-caption" style={{ fontSize: 11.5 }}>
+                        {!attemptSubmitted
+                          ? "Locked until you submit an attempt"
+                          : hints.length === 0
+                            ? "Ready to generate"
+                            : `${hintsRevealed} of ${hints.length} revealed · one step at a time`}
+                      </span>
+                    </div>
+
+                    {!attemptSubmitted ? (
+                      <div className="muted-box" style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "var(--color-ink-muted)" }}>
+                        {HINT_TITLES.map((title, i) => (
+                          <div key={title} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                            <Lock size={13} />
+                            H{i + 1} · {title}
+                          </div>
+                        ))}
+                      </div>
+                    ) : hints.length === 0 ? (
+                      <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                        <span className="field-caption">Need a nudge?</span>
+                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => void generateHints()} disabled={hintLoading}>
+                          {hintLoading ? "Generating hints…" : "Reveal H1 · Where to start"}
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        {Array.from({ length: hintsRevealed }, (_, i) => (
+                          <div key={i} className="hint-card">
+                            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                              <span className="field-label" style={{ color: "var(--color-accent)" }}>H{i + 1}</span>
+                              <span style={{ fontSize: 12.5, fontWeight: 500 }}>{HINT_TITLES[i] ?? "Hint"}</span>
+                            </div>
+                            <div className="markdown-body" style={{ fontSize: 13, lineHeight: "19px", color: "var(--color-ink-muted)" }}>
+                              <div dangerouslySetInnerHTML={{ __html: sanitize(renderMarkdown(hints[i] ?? "")) }} />
+                            </div>
+                          </div>
+                        ))}
+                        {hintsRevealed < hints.length && (
+                          <button type="button" className="btn btn-secondary btn-sm" style={{ alignSelf: "flex-start" }} onClick={handleRevealHint}>
+                            <ChevronRight size={13} />
+                            Reveal H{hintsRevealed + 1} · {HINT_TITLES[hintsRevealed] ?? "Next hint"}
+                          </button>
+                        )}
+                      </>
+                    )}
+                    <p className="field-caption" style={{ fontSize: 11.5 }}>
+                      Later hints stay collapsed until you ask for the next step.
+                    </p>
+                  </div>
+
+                  <div className="accent-box" style={{ display: "flex", alignItems: "center", gap: 8, paddingBlock: 9, paddingInline: 11 }}>
+                    <button
+                      type="button"
+                      role="checkbox"
+                      aria-checked={saveToVault}
+                      disabled={!activeVault}
+                      onClick={() => setSaveToVault((v) => !v)}
+                      style={{
+                        width: 18,
+                        height: 18,
+                        borderRadius: 4,
+                        border: "1px solid var(--color-accent)",
+                        background: saveToVault && activeVault ? "var(--color-accent)" : "transparent",
+                        color: "#fff",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        flexShrink: 0,
+                      }}
+                    >
+                      {saveToVault && activeVault ? <Check size={12} /> : null}
+                    </button>
+                    <span style={{ flex: 1, fontSize: 12.5, fontWeight: 500 }}>
+                      {activeVault ? `Save this attempt to ${activeVault.name} when I finish` : "No vault linked — attempt stays in practice log only"}
+                    </span>
+                    {activeVault && (
+                      <span className="field-caption" style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11.5 }}>
+                        <Folder size={13} style={{ color: "var(--color-accent)" }} />
+                        {currentProject?.name} · {activeVault.name}
+                      </span>
+                    )}
+                  </div>
+                </>
+              )}
+            </section>
+          ) : (
+            <section className="practice-card">
+              <div className="notes-empty" style={{ flex: 1 }}>
+                <span className="circle"><Lightbulb size={19} /></span>
+                <div style={{ fontFamily: "var(--font-display)", fontSize: 20, fontWeight: 500 }}>Pick a problem to revisit</div>
+                <p className="field-caption">Or ask the tutor without a book.</p>
+                <button type="button" className="btn btn-secondary" onClick={handleAskTutor}>
+                  Ask a question <ArrowRight size={14} />
+                </button>
+              </div>
+            </section>
+          )}
         </div>
-      )}
-
-      {phase === "done" && (
-        <div style={{ ...cardStyle, textAlign: "center", padding: 32 }}>
-          <Check size={24} style={{ color: "#22c55e", marginBottom: 8 }} />
-          <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 4 }}>Attempt Saved</div>
-          <div style={{ fontSize: 13, color: "var(--color-text-secondary)", marginBottom: 16 }}>
-            {outcome === "Solved" ? "Great work!" : "Keep practicing — review what you learned."}
-          </div>
-          <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
-            <button onClick={() => setPhase("picker")} style={primaryBtnStyle}>
-              <Shuffle size={13} />
-              Another Problem
-            </button>
-            <button
-              onClick={() => useCritiqueStore.getState().openCritiquePanel(problem?.statement || "", scratch)}
-              style={btnStyle}
-            >
-              Critique my proof
-            </button>
-            <button onClick={() => navigate("/overview")} style={btnStyle}>
-              <BarChart3 size={13} />
-              View Stats
-            </button>
-          </div>
-        </div>
-      )}
-      <ProofCritiquePanel />
-    </div>
-  );
-}
-
-// ─── Sub-components ───────────────────────────────────────────────────
-
-function ChipButton({
-  label,
-  selected,
-  onClick,
-}: {
-  label: string;
-  selected: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      style={{
-        padding: "3px 8px",
-        border: `1px solid ${selected ? "var(--color-accent)" : "var(--color-border)"}`,
-        borderRadius: 4,
-        background: selected ? "var(--color-accent-subtle)" : "transparent",
-        color: selected ? "var(--color-accent)" : "var(--color-text-secondary)",
-        fontSize: 11,
-        fontWeight: selected ? 600 : 400,
-        cursor: "pointer",
-      }}
-    >
-      {label}
-    </button>
-  );
-}
-
-function DifficultyBadge({ difficulty }: { difficulty: DifficultyTier }) {
-  const colors: Record<DifficultyTier, string> = {
-    Amc: "#22c55e",
-    Aime: "#3b82f6",
-    UsamoEasy: "#f59e0b",
-    UsamoHard: "#f97316",
-    ImoEasy: "#ef4444",
-    ImoHard: "#dc2626",
-  };
-  const badgeStyle: React.CSSProperties = {
-    display: "inline-flex",
-    alignItems: "center",
-    gap: 4,
-    padding: "2px 8px",
-    borderRadius: 4,
-    fontSize: 11,
-    fontWeight: 600,
-  };
-  return (
-    <span
-      style={{
-        ...badgeStyle,
-        background: `${colors[difficulty]}1a`,
-        color: colors[difficulty],
-      }}
-    >
-      {difficulty}
-    </span>
-  );
-}
-
-function OutcomeIcon({ outcome }: { outcome: AttemptOutcome }) {
-  if (outcome === "Solved") return <Check size={12} color="#22c55e" />;
-  if (outcome === "PartialProgress") return <Lightbulb size={12} color="#f59e0b" />;
-  return <X size={12} color="#ef4444" />;
-}
-
-function ProblemLogSection({ attempts }: { attempts: ProblemAttempt[] }) {
-  const [expanded, setExpanded] = useState(false);
-
-  return (
-    <div
-      style={{
-        background: "var(--color-surface)",
-        border: "1px solid var(--color-border)",
-        borderRadius: 8,
-        overflow: "hidden",
-      }}
-    >
-      <button
-        onClick={() => setExpanded((v) => !v)}
-        style={{
-          width: "100%",
-          padding: "10px 14px",
-          border: "none",
-          background: "none",
-          display: "flex",
-          alignItems: "center",
-          gap: 6,
-          cursor: "pointer",
-          fontSize: 13,
-          fontWeight: 600,
-          color: "var(--color-text-primary)",
-        }}
-      >
-        Problem Log ({attempts.length} attempts)
-        <span style={{ marginLeft: "auto", fontSize: 11, color: "var(--color-text-tertiary)" }}>
-          {expanded ? "Hide" : "Show"}
-        </span>
-      </button>
-      {expanded && (
-        <div style={{ padding: "0 14px 10px", display: "flex", flexDirection: "column", gap: 4 }}>
-          {attempts.map((a, i) => (
-            <div
-              key={i}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 8,
-                padding: "4px 6px",
-                borderRadius: 4,
-                fontSize: 12,
-                color: "var(--color-text-secondary)",
-              }}
-            >
-              <OutcomeIcon outcome={a.outcome} />
-              <span style={{ fontWeight: 600 }}>{a.problem_id}</span>
-              <span>{new Date(a.timestamp).toLocaleDateString()}</span>
-              <span>· {a.elapsed_seconds}s</span>
-              {a.hints_used > 0 && <span>· {a.hints_used} hint{a.hints_used !== 1 ? "s" : ""}</span>}
-            </div>
-          ))}
-        </div>
-      )}
+      </div>
     </div>
   );
 }

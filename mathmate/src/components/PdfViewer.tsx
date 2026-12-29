@@ -1,1 +1,1 @@
-export { default } from "./PdfViewer/PdfViewer";
+export { default, type ReaderPanel } from "./PdfViewer/PdfViewer";

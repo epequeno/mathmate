@@ -59,8 +59,8 @@ export function PdfRegionHighlight({
             top: selectionRect.top,
             width: selectionRect.width,
             height: selectionRect.height,
-            border: "2px dashed rgba(59,130,246,0.8)",
-            background: "rgba(59,130,246,0.1)",
+            border: "2px dashed var(--color-accent)",
+            background: "var(--color-accent-soft)",
             pointerEvents: "none",
             borderRadius: 2,
           }}
@@ -84,7 +84,7 @@ export function PdfRegionHighlight({
               height: captureBox.height,
               border: "2px solid var(--color-accent)",
               background: "rgba(255,255,255,0.08)",
-              boxShadow: "0 0 0 9999px rgba(0,0,0,0.28)",
+              boxShadow: "0 0 0 9999px rgba(31,42,38,0.30)",
               cursor: "move",
             }}
           >
@@ -98,9 +98,9 @@ export function PdfRegionHighlight({
                 gap: 6,
                 padding: 6,
                 borderRadius: 7,
-                background: "rgba(0,0,0,0.72)",
+                background: "rgba(31,42,38,0.86)",
                 color: "#fff",
-                fontSize: 11,
+                fontSize: 12,
                 pointerEvents: "auto",
               }}
             >
@@ -118,7 +118,7 @@ export function PdfRegionHighlight({
                   background: "var(--color-accent)",
                   color: "#fff",
                   fontFamily: "inherit",
-                  fontSize: 11,
+                  fontSize: 12,
                   cursor: "pointer",
                 }}
               >
@@ -137,7 +137,7 @@ export function PdfRegionHighlight({
                   background: "transparent",
                   color: "#fff",
                   fontFamily: "inherit",
-                  fontSize: 11,
+                  fontSize: 12,
                   cursor: "pointer",
                 }}
               >

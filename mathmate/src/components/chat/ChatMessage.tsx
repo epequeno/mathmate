@@ -4,26 +4,19 @@
  * Composes UserBubble, AssistantBubble, ToolResultBubble, and the lightbox portal.
  * All rendering logic lives in the sub-components under ./chat/.
  */
-import { memo, useRef, useEffect, useState, useCallback } from "react";
+import { memo, useEffect, useState, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { useConfigStore } from "../../stores/configStore";
-import type { Message } from "../../lib/types";
 import { cx } from "../../lib/clsx";
-import { UserBubble } from "./UserBubble";
-import { AssistantBubble } from "./AssistantBubble";
-import { ToolResultBubble } from "./ToolResultBubble";
+import { SlotOutlet, TokenOutlet } from "../ui/RegistryOutlet";
+import {
+  AssistantMessageBubbleContract,
+  ChatAnswerFooterContract,
+  ToolResultMessageBubbleContract,
+  UserMessageBubbleContract,
+  type ChatMessageProps,
+} from "../../ui/contracts";
+import footerStyles from "./AnswerFooter.module.css";
 import styles from "./ChatMessage.module.css";
-
-interface ChatMessageProps {
-  message: Message;
-  isStreaming?: boolean;
-  streamedText?: string;
-  streamedThinking?: string;
-  /** Live segments during streaming */
-  streamSegments?: MessageSegment[];
-}
-
-type MessageSegment = import("../../lib/types").MessageSegment;
 
 const ChatMessage = memo(function ChatMessage({
   message,
@@ -35,7 +28,6 @@ const ChatMessage = memo(function ChatMessage({
   const isUser = message.role === "user";
   const isToolResult = message.role === "tool";
   const isAssistant = message.role === "assistant";
-  const timelineEnabled = useConfigStore((s) => s.timelineEnabled);
 
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
   const openLightbox = useCallback((src: string) => setLightboxSrc(src), []);
@@ -73,24 +65,37 @@ const ChatMessage = memo(function ChatMessage({
             {isUser ? "You" : "MathMate"}
           </div>
 
-          {/* Message content by role */}
-          {isUser && <UserBubble message={message} />}
+          {/* Message content by role (UI registry tokens) */}
+          {isUser && (
+            <TokenOutlet token={UserMessageBubbleContract} props={{ message }} />
+          )}
           {isAssistant && (
-            <AssistantBubble
-              message={message}
-              isStreaming={isStreaming}
-              streamedText={streamedText}
-              streamedThinking={streamedThinking}
-              streamSegments={streamSegments}
-              timelineEnabled={timelineEnabled}
+            <TokenOutlet
+              token={AssistantMessageBubbleContract}
+              props={{
+                message,
+                isStreaming,
+                streamedText,
+                streamedThinking,
+                streamSegments,
+              }}
             />
           )}
-          {isToolResult && <ToolResultBubble message={message} />}
+          {isToolResult && (
+            <TokenOutlet token={ToolResultMessageBubbleContract} props={{ message }} />
+          )}
 
           {/* Streaming placeholder when no text yet */}
           {isAssistant && isStreaming && !streamedText && (
             <div className={styles.streamingPlaceholder}>
               <LoadingDots />
+            </div>
+          )}
+
+          {/* Actions under a finished assistant answer (UI registry slot) */}
+          {isAssistant && !isStreaming && (
+            <div className={footerStyles.footer}>
+              <SlotOutlet slot={ChatAnswerFooterContract} props={{ message }} />
             </div>
           )}
         </div>

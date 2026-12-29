@@ -85,8 +85,8 @@ export const Textbook = {
     invoke<TextbookCatalogEntry[]>("list_textbook_catalog"),
 
   /** @command: download_free_textbook */
-  download: (catalogId: string, format?: "pdf" | "epub") =>
-    invoke<DownloadResult>("download_free_textbook", { catalogId, format }),
+  download: (catalogId: string, format?: "pdf" | "epub", projectId?: string) =>
+    invoke<DownloadResult>("download_free_textbook", { catalogId, format, projectId }),
 
   /** @command: index_textbook_pages */
   indexPages: (

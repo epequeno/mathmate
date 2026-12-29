@@ -1,95 +1,86 @@
-import { useState, useCallback, useEffect, useRef } from "react";
-import { Outlet } from "react-router-dom";
-import Sidebar from "./Sidebar";
-import TabBar from "./TabBar";
-import ContextPanel from "./ContextPanel";
-import ProjectSettingsPanel from "./ProjectSettingsPanel";
+import { useEffect, useRef } from "react";
+import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
 import { useKeyboardShortcuts } from "../hooks/useKeyboardShortcuts";
 import { useChatStore } from "../stores/chatStore";
 import { useConfigStore } from "../stores/configStore";
 
-type PanelMode = "context" | "project-settings";
+const NAV = [
+  { to: "/desk", label: "Desk", match: ["/", "/desk", "/practice", "/threads"] },
+  { to: "/notes", label: "Notes", match: ["/notes"] },
+  { to: "/library", label: "Library", match: ["/library"] },
+  { to: "/textbooks", label: "Open textbooks", match: ["/textbooks"] },
+];
+
+const IMMERSIVE = ["/book", "/settings", "/chat"];
 
 export default function Layout() {
-  const [contextPanelVisible, setContextPanelVisible] = useState(false);
-  const [panelMode, setPanelMode] = useState<PanelMode>("context");
-  const currentSession = useChatStore((s) => s.currentSession);
+  const location = useLocation();
+  const navigate = useNavigate();
   const restoreLastSession = useChatStore((s) => s.restoreLastSession);
   const loadConfig = useConfigStore((s) => s.loadConfig);
-
-  const toggleContextPanel = useCallback(() => {
-    setContextPanelVisible((v) => {
-      if (!v) setPanelMode("context");
-      return !v;
-    });
-  }, []);
-
-  const openProjectSettings = useCallback(() => {
-    setPanelMode("project-settings");
-    setContextPanelVisible(true);
-  }, []);
-
-  const closePanel = useCallback(() => setContextPanelVisible(false), []);
-
-  // Restore the last session once when the app shell mounts.
-  // Keeping this here (not in ChatPage) prevents re-triggering on every
-  // Chat tab navigation, which was creating phantom sessions.
-  // The useRef guard additionally prevents re-triggering if Layout ever
-  // unmounts and remounts (e.g., during a React Strict Mode double-mount).
   const initialized = useRef(false);
+
   useEffect(() => {
     if (initialized.current) return;
     initialized.current = true;
-    loadConfig();
-    restoreLastSession();
+    void loadConfig();
+    void restoreLastSession();
   }, [loadConfig, restoreLastSession]);
 
-  useKeyboardShortcuts({ onToggleContextPanel: toggleContextPanel });
+  useKeyboardShortcuts({});
+
+  const immersive = IMMERSIVE.some(
+    (prefix) => location.pathname === prefix || location.pathname.startsWith(prefix + "/"),
+  );
+
+  const active = (match: string[]) =>
+    match.some((m) =>
+      m === "/" ? location.pathname === "/" || location.pathname === "/desk" : location.pathname.startsWith(m),
+    );
 
   return (
-    <div style={{ display: "flex", height: "100vh", overflow: "hidden" }}>
-      <Sidebar />
-
-      <div
-        style={{
-          flex: 1,
-          display: "flex",
-          flexDirection: "column",
-          overflow: "hidden",
-          minWidth: 0,
-          background: "var(--color-bg)",
-        }}
-      >
-        {/* Page content (each page renders its own toolbar above TabBar) */}
-        <div style={{ flex: 1, overflow: "hidden", display: "flex", flexDirection: "column" }}>
-          {/* Tab bar: lives here so it persists across page navigations and is
-              only shown when a session is open. Vault and Overview are
-              project-scoped; Chat is session-scoped — all three share this bar. */}
-          <TabBar />
-          <div style={{ flex: 1, overflow: "hidden", display: "flex" }}>
-            <div style={{ flex: 1, overflow: "hidden", display: "flex", flexDirection: "column" }}>
-              <Outlet context={{ toggleContextPanel, contextPanelVisible, openProjectSettings }} />
-            </div>
-
-            {/* Right-side panel — context or project settings (animated slide-in) */}
-            <div
-              style={{
-                overflow: "hidden",
-                width: contextPanelVisible ? 280 : 0,
-                minWidth: contextPanelVisible ? 280 : 0,
-                height: "100%",
-                transition: "width 0.2s ease, min-width 0.2s ease",
-              }}
+    <div className="app-shell">
+      {!immersive && (
+        <header className="top-nav">
+          <Link to="/desk" className="brand">
+            MathMate
+          </Link>
+          <nav className="top-nav-links" aria-label="Main">
+            {NAV.map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                className={`nav-link${active(item.match) ? " active" : ""}`}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+          <div className="top-nav-spacer" />
+          <div className="top-nav-right">
+            <Link to="/memories" className="nav-text-link">
+              Memories
+            </Link>
+            <button
+              type="button"
+              className="nav-text-link"
+              onClick={() => navigate("/settings")}
             >
-              {panelMode === "project-settings" ? (
-                <ProjectSettingsPanel onClose={closePanel} />
-              ) : (
-                <ContextPanel onClose={closePanel} />
-              )}
-            </div>
+              Settings
+            </button>
           </div>
-        </div>
-      </div>
+        </header>
+      )}
+
+      <main className="app-main">
+        <Outlet
+          context={{
+            openProjectSettings: () => navigate("/notes/vaults"),
+            toggleContextPanel: () => {},
+            contextPanelVisible: false,
+          }}
+        />
+      </main>
     </div>
   );
 }

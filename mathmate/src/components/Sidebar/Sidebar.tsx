@@ -5,19 +5,19 @@
  * All rendering logic lives in the sub-components under ./Sidebar/.
  */
 import { useEffect, useState } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useProjectStore } from "../../stores/projectStore";
 import { useChatStore } from "../../stores/chatStore";
 import { ProjectSection } from "./ProjectSection";
 import { ArchivedProjectRow } from "./ArchivedProjectRow";
 import { NewProjectForm } from "./NewProjectForm";
 import { ArchivalToggle } from "./ArchivalToggle";
-import { cx } from "../../lib/clsx";
+import { SlotOutlet, TokenOutlet } from "../ui/RegistryOutlet";
+import { SidebarFooterContract, SidebarHeaderContract } from "../../ui/contracts";
 import styles from "./Sidebar.module.css";
 
 export default function Sidebar() {
   const navigate = useNavigate();
-  const location = useLocation();
 
   const projects = useProjectStore((s) => s.projects);
   const archivedProjects = useProjectStore((s) => s.archivedProjects);
@@ -115,13 +115,11 @@ export default function Sidebar() {
     setShowNewProjectForm(false);
   };
 
-  const isSessionManagerActive = location.pathname === "/sessions";
-
   return (
     <div className={styles.sidebar}>
       {/* Header */}
       <div className={styles.header}>
-        <span className={styles.title}>MathMate</span>
+        <TokenOutlet token={SidebarHeaderContract} props={{}} />
       </div>
       <div className={styles.divider} />
 
@@ -206,41 +204,10 @@ export default function Sidebar() {
         )}
       </div>
 
-      {/* Footer settings buttons */}
+      {/* Footer: nav items and widgets register through the UI registry */}
       <div className={styles.settingsArea}>
         <div className={styles.settingsDivider} />
-        <button
-          onClick={() => navigate("/practice")}
-          className={cx(styles.settingsBtn, location.pathname === "/practice" && styles.settingsBtnActive)}
-        >
-          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-            <circle cx="7" cy="7" r="5" stroke="currentColor" strokeWidth="1.2"/>
-            <path d="M7 4v3l2 2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
-          </svg>
-          Practice
-        </button>
-        <button
-          onClick={() => navigate("/sessions")}
-          className={cx(styles.settingsBtn, isSessionManagerActive && styles.settingsBtnActive)}
-        >
-          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-            <rect x="1" y="1" width="5" height="5" rx="1" stroke="currentColor" strokeWidth="1.2"/>
-            <rect x="8" y="1" width="5" height="5" rx="1" stroke="currentColor" strokeWidth="1.2"/>
-            <rect x="1" y="8" width="5" height="5" rx="1" stroke="currentColor" strokeWidth="1.2"/>
-            <rect x="8" y="8" width="5" height="5" rx="1" stroke="currentColor" strokeWidth="1.2"/>
-          </svg>
-          Session Manager
-        </button>
-        <button
-          onClick={() => navigate("/settings")}
-          className={styles.settingsBtn}
-        >
-          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-            <circle cx="7" cy="7" r="2.5" stroke="currentColor" strokeWidth="1.2"/>
-            <path d="M7 1v1.5M7 11.5V13M1 7h1.5M11.5 7H13M2.9 2.9l1.06 1.06M10.04 10.04l1.06 1.06M2.9 11.1l1.06-1.06M10.04 3.96l1.06-1.06" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
-          </svg>
-          Settings
-        </button>
+        <SlotOutlet slot={SidebarFooterContract} props={{}} />
       </div>
     </div>
   );

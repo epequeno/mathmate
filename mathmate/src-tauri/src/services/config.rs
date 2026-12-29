@@ -9,6 +9,7 @@
 // See: Implementation_Phase14C_RustServiceLayer.md § C.6
 
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 #[cfg(feature = "export-types")]
@@ -112,6 +113,52 @@ pub struct ChatConfig {
 #[cfg_attr(feature = "export-types", ts(export, export_to = "config.ts"))]
 pub struct UIConfig {
     pub font_size: Option<u32>,
+    #[serde(default)]
+    pub theme: Option<String>,
+    #[serde(default)]
+    pub disabled_plugins: Vec<String>,
+    #[serde(default)]
+    pub migration_banner_dismissed: bool,
+    #[serde(default)]
+    pub book_positions: HashMap<String, BookViewState>,
+    #[serde(default)]
+    pub reading_desk: Option<ReadingDeskPrefs>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[cfg_attr(feature = "export-types", derive(TS))]
+#[cfg_attr(feature = "export-types", ts(export, export_to = "config.ts"))]
+pub struct ReadingDeskPrefs {
+    #[serde(default)]
+    pub approach: Option<String>,
+    #[serde(default)]
+    pub depth: Option<String>,
+    #[serde(default)]
+    pub reveal_one_hint: Option<bool>,
+    #[serde(default)]
+    pub hints_after_attempt: Option<bool>,
+    #[serde(default)]
+    pub show_reasoning: Option<bool>,
+    #[serde(default)]
+    pub use_recent_context: Option<bool>,
+    #[serde(default)]
+    pub practice_mode: Option<String>,
+    #[serde(default)]
+    pub notes_policy: Option<String>,
+    #[serde(default)]
+    pub save_history: Option<bool>,
+    #[serde(default)]
+    pub default_zoom: Option<String>,
+    #[serde(default)]
+    pub pdf_dark_treatment: Option<bool>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "export-types", derive(TS))]
+#[cfg_attr(feature = "export-types", ts(export, export_to = "config.ts"))]
+pub struct BookViewState {
+    pub page: u32,
+    pub zoom: f64,
 }
 
 use crate::error::AppError;
@@ -457,6 +504,45 @@ mod tests {
         std::env::remove_var("OPENAI_API_KEY");
         let val = svc.get_env_var("OPENAI_API_KEY").unwrap();
         assert_eq!(val, None);
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn test_ui_config_backward_compatible_and_roundtrip() {
+        let (svc, dir) = temp_service();
+        let old = r#"{"latex":{"engine":"katex"},"synapse":{"vaults":null,"study_log_path":null},"chat":null,"ui":{"font_size":15}}"#;
+        std::fs::write(dir.join("config.json"), old).unwrap();
+
+        let loaded = svc.get_app_config().unwrap();
+        let ui = loaded.ui.unwrap();
+        assert_eq!(ui.font_size, Some(15));
+        assert!(ui.disabled_plugins.is_empty());
+        assert!(ui.theme.is_none());
+        assert!(!ui.migration_banner_dismissed);
+        assert!(ui.book_positions.is_empty());
+
+        let mut cfg = svc.get_app_config().unwrap();
+        let ui = cfg.ui.as_mut().unwrap();
+        ui.theme = Some("dark".into());
+        ui.disabled_plugins = vec!["example.widgets".into()];
+        ui.migration_banner_dismissed = true;
+        ui.book_positions.insert(
+            "p1".into(),
+            BookViewState {
+                page: 12,
+                zoom: 1.5,
+            },
+        );
+        svc.save_app_config(&cfg).unwrap();
+
+        let svc2 = ConfigService::new(dir.clone());
+        let loaded = svc2.get_app_config().unwrap().ui.unwrap();
+        assert_eq!(loaded.theme.as_deref(), Some("dark"));
+        assert_eq!(loaded.disabled_plugins, vec!["example.widgets".to_string()]);
+        assert!(loaded.migration_banner_dismissed);
+        assert_eq!(loaded.book_positions["p1"].page, 12);
+        assert_eq!(loaded.book_positions["p1"].zoom, 1.5);
+
         std::fs::remove_dir_all(&dir).ok();
     }
 

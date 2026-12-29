@@ -9,12 +9,13 @@ import { cx } from "../lib/clsx";
 import styles from "./ChatInput.module.css";
 import { isTurnActive } from "../lib/turn/phase";
 import { open } from "@tauri-apps/plugin-dialog";
+import { SlotOutlet } from "./ui/RegistryOutlet";
+import {
+  ChatComposerControlsContract,
+  ChatComposerFooterContract,
+} from "../ui/contracts";
 
-interface ChatInputProps {
-  onToggleContextPanel?: () => void;
-}
-
-export default function ChatInput({ onToggleContextPanel: _onToggleContextPanel }: ChatInputProps) {
+export default function ChatInput() {
   const inputText = useChatStore((s) => s.inputText);
   const setInputText = useChatStore((s) => s.setInputText);
   const sendMessage = useChatStore((s) => s.sendMessage);
@@ -235,29 +236,17 @@ export default function ChatInput({ onToggleContextPanel: _onToggleContextPanel 
 
         {/* Input pill */}
         <div className={styles.inputPill}>
-          {/* Image attach button — opens recent images panel */}
-          <button
-            onClick={() => setShowRecentImages((v) => !v)}
-            title="Attach image"
-            className={cx(styles.toolBtn, showRecentImages && styles.toolBtnActive)}
-          >
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-              <path d="M2 12.5l3.5-4 2.5 3 2-2.5 4 5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
-              <rect x="2" y="2" width="12" height="11" rx="2" stroke="currentColor" strokeWidth="1.2"/>
-              <circle cx="5.5" cy="5.5" r="1" fill="currentColor"/>
-            </svg>
-          </button>
-
-          {/* LaTeX button */}
-          <button
-            onClick={() => setShowLaTeX(true)}
-            title="Insert LaTeX (⌘\\)"
-            className={styles.toolBtn}
-          >
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-              <text x="1" y="13" style={{ font: "bold 12px Georgia, serif", fill: "currentColor" }}>∑</text>
-            </svg>
-          </button>
+          {/* Composer controls (UI registry slot): attach image, LaTeX, extras */}
+          <SlotOutlet
+            slot={ChatComposerControlsContract}
+            props={{
+              streaming,
+              canSend,
+              recentImagesOpen: showRecentImages,
+              onToggleRecentImages: () => setShowRecentImages((v) => !v),
+              onOpenLatex: () => setShowLaTeX(true),
+            }}
+          />
 
           {/* Textarea */}
           <textarea
@@ -296,9 +285,12 @@ export default function ChatInput({ onToggleContextPanel: _onToggleContextPanel 
           <div className={styles.errorToast}>{attachError}</div>
         )}
 
-        {/* Bottom disclaimer */}
+        {/* Composer footer (UI registry slot) */}
         <div className={styles.disclaimer}>
-          MathMate can make mistakes. Verify important results.
+          <SlotOutlet
+            slot={ChatComposerFooterContract}
+            props={{ streaming, canSend, inputText }}
+          />
         </div>
       </div>
     </>

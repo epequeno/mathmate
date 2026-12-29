@@ -8,20 +8,23 @@ import VaultPage from "./pages/VaultPage";
 import BookPage from "./pages/BookPage";
 import OverviewPage from "./pages/OverviewPage";
 import SettingsPage from "./pages/SettingsPage";
-import WelcomePage from "./pages/WelcomePage";
 import SessionManagerPage from "./pages/SessionManagerPage";
 import LibraryPage from "./pages/LibraryPage";
+import OpenTextbooksPage from "./pages/OpenTextbooksPage";
+import ProjectVaultsPage from "./pages/ProjectVaultsPage";
+import MemoriesPage from "./pages/MemoriesPage";
+import ThreadsPage from "./pages/ThreadsPage";
 import { useProjectStore } from "./stores/projectStore";
 import { useConfigStore } from "./stores/configStore";
 import { useChatStore } from "./stores/chatStore";
 
 export default function App() {
   const navigate = useNavigate();
-  const { hasProjects, loadProjects, loading } = useProjectStore();
+  const loadProjects = useProjectStore((s) => s.loadProjects);
+  const loading = useProjectStore((s) => s.loading);
   const [ready, setReady] = useState(false);
   const unlisteners = useRef<(() => void)[]>([]);
 
-  // Apply persisted font size to CSS variable when config loads
   useEffect(() => {
     const unsub = useConfigStore.subscribe((state) => {
       const fs = state.appConfig?.ui?.font_size;
@@ -32,25 +35,16 @@ export default function App() {
     return unsub;
   }, []);
 
-  // Load projects on startup
   useEffect(() => {
-    const timeout = setTimeout(() => {
-      console.warn("[App] loadProjects timed out after 10s, forcing ready");
-      setReady(true);
-    }, 10_000);
-
+    const timeout = setTimeout(() => setReady(true), 10_000);
     loadProjects()
-      .then(() => {
-        clearTimeout(timeout);
-        setReady(true);
-      })
-      .catch(() => {
+      .catch(() => {})
+      .finally(() => {
         clearTimeout(timeout);
         setReady(true);
       });
   }, []);
 
-  // Listen for menu events from Rust backend
   useEffect(() => {
     const setupListener = async () => {
       try {
@@ -64,59 +58,47 @@ export default function App() {
         });
         unlisteners.current.push(unlisten);
       } catch {
-        // Not running in Tauri (dev mode without Tauri)
+        // Not running in Tauri
       }
     };
-
-    setupListener();
+    void setupListener();
     return () => {
       for (const fn of unlisteners.current) fn();
       unlisteners.current = [];
     };
-  }, []);
+  }, [navigate]);
 
-  // Loading screen
   if (!ready || loading) {
     return (
-      <div style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        height: "100vh",
-      }}>
-        <div style={{ fontSize: 13, color: "var(--color-text-tertiary)" }}>
-          Loading…
-        </div>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100vh" }}>
+        <div style={{ fontSize: 13, color: "var(--color-ink-muted)" }}>Loading…</div>
       </div>
     );
   }
 
   return (
     <Routes>
-      {/* No projects yet — show welcome screen */}
-      {!hasProjects ? (
-        <>
-          <Route path="/" element={<WelcomePage />} />
-          <Route path="/settings" element={<SettingsPage />} />
-          {/* Redirect all other routes to home (welcome) */}
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </>
-      ) : (
-        <>
-          <Route element={<Layout />}>
-            <Route path="/" element={<Navigate to="/chat" replace />} />
-            <Route path="/chat" element={<ChatPage />} />
-            <Route path="/chat/:sessionId" element={<ChatPage />} />
-            <Route path="/practice" element={<PracticePage />} />
-            <Route path="/vault" element={<VaultPage />} />
-            <Route path="/book" element={<BookPage />} />
-            <Route path="/library" element={<LibraryPage />} />
-            <Route path="/overview" element={<OverviewPage />} />
-            <Route path="/settings" element={<SettingsPage />} />
-            <Route path="/sessions" element={<SessionManagerPage />} />
-          </Route>
-        </>
-      )}
+      <Route element={<Layout />}>
+        <Route path="/" element={<OverviewPage />} />
+        <Route path="/desk" element={<OverviewPage />} />
+        <Route path="/notes" element={<VaultPage />} />
+        <Route path="/notes/vaults" element={<ProjectVaultsPage />} />
+        <Route path="/library" element={<LibraryPage />} />
+        <Route path="/textbooks" element={<OpenTextbooksPage />} />
+        <Route path="/book" element={<BookPage />} />
+        <Route path="/practice" element={<PracticePage />} />
+        <Route path="/memories" element={<MemoriesPage />} />
+        <Route path="/threads" element={<ThreadsPage />} />
+        <Route path="/chat" element={<ChatPage />} />
+        <Route path="/chat/:sessionId" element={<ChatPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/sessions" element={<SessionManagerPage />} />
+        {/* Legacy redirects */}
+        <Route path="/vault" element={<Navigate to="/notes" replace />} />
+        <Route path="/overview" element={<Navigate to="/desk" replace />} />
+        <Route path="/welcome" element={<Navigate to="/desk" replace />} />
+        <Route path="*" element={<Navigate to="/desk" replace />} />
+      </Route>
     </Routes>
   );
 }

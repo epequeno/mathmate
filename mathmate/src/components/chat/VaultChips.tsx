@@ -10,7 +10,7 @@ import styles from "./VaultChips.module.css";
 
 interface VaultChipsProps {
   message: { content: { type: string; text?: string }[] };
-  effectiveSegments: MessageSegment[];
+  effectiveSegments: readonly MessageSegment[];
   hasSegments: boolean;
 }
 

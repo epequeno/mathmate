@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=MathMate
+Comment=Reading-first AI math tutor
+Exec="@RUN_SH@"
+Icon=com.mathmate.app
+Terminal=false
+Categories=Education;Math;
+Keywords=math;tutor;pdf;notes;study;textbook;
+StartupNotify=true
+StartupWMClass=mathmate

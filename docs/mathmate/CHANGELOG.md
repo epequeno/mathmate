@@ -4,6 +4,64 @@ All notable changes to MathMate are tracked here.
 
 ---
 
+## 2026-12-24
+
+### Added (Packaging & desktop install)
+- Added root `justfile` with recipes for frontend build/test, Rust check, Tauri release build, native OS bundles (`bundle`, `bundle-deb`, `bundle-appimage`), user-level install/uninstall and packaging script smoke tests.
+- Added `packaging/install.sh`, `packaging/run.sh` and `packaging/local.mathmate.app.desktop.in` mirroring the book-reader user install flow: binary under `~/.local/share/mathmate`, env sourcing from `~/.config/mathmate/env`, hicolor icons (32–512 + scalable) and `com.mathmate.app.desktop` launcher; uninstall keeps config/data.
+- Added `packaging/tests/scripts.sh` smoke test; documented commands in `README.md`.
+
+### Added (Reading Desk v3 implementation)
+- **Warm paper design system.** Replaced the blue/white tokens with the Reading Desk palette and typography (Spectral display, IBM Plex Sans UI, warm green accent, reduced-radius controls) in `src/styles/theme.css`; added shared layout/component styles in `src/styles/reading-desk.css`. Legacy variable names remain aliases so unused components stay consistent; dark theme tokens and dark PDF treatment included.
+- **Top navigation shell.** `Layout` no longer renders the sidebar/tab bar/context panel; it now renders the Reading Desk top bar (Desk, Notes, Library, Open textbooks; Memories and Settings on the right), with immersive chrome for reader/settings/thread pages. `ProjectSwitcher` provides create/switch/manage actions. Routes updated for `/desk`, `/notes`, `/notes/vaults`, `/library`, `/textbooks`, `/practice`, `/threads`, `/memories`, `/settings` and `/chat` with legacy redirects.
+- **Desk.** `OverviewPage` rebuilt as the adaptive Desk: first-launch empty state (add local book, browse open textbooks, ask without a book), continue-reading card from the real textbook/progress config, recent thread/context recap that jumps to thread/read/practice, and library list from project textbooks.
+- **Notes and vaults.** `VaultPage` rebuilt as the three-pane Notes browser: no-vault onboarding with project/folder confirmation, tree/folders, search with no-results and empty-vault states, preview with KaTeX/wiki links/backlinks, Markdown edit with Save/Cancel, source draft retention on failed save, delete confirmation, unsaved switch guard, and vault switcher. Added `ProjectVaultsPage` for active/available vaults, rename, unlink confirmation (“Files stay on disk”) and add-vault folder picker.
+- **Library and Open textbooks.** `LibraryPage` now lists local project textbooks with metadata, reading progress, inspector actions and Remove-from-library confirmation (file stays on disk). New `OpenTextbooksPage` provides the open-textbook search, featured book, single-column A–Z rows, explicit download states/errors and Add-to-library via `download_free_textbook` with `projectId`. `Textbook.download` now passes `projectId` through to the Rust command.
+- **Reader.** `PdfViewer` rebuilt with the Reading Desk top bar (book/project identity, page controls, Fit width/Fit page/100% menu, Screenshot, Contents/Notes/Tutor tabs), one optional right rail, contents rail, Notes rail (vault state, related notes, page note, Open in Notes) and Tutor rail using shared thread components. `BookPage` attaches captured screenshots to the composer and opens the Tutor rail. Dark PDF treatment and narrow-window overlay rail implemented.
+- **Threads.** New shared `Thread` components render plain-text collapsible reasoning, rendered answer math, tool-call counts, streaming state, error/abort notices, pending images and the consistent light send/stop control. `ChatPage` rebuilt as the expanded thread page with context strip, answer actions and optional Save-to-vault; `ThreadsPage` adds project-scoped search and branch creation that copies earlier messages into a new session.
+- **Practice.** `PracticePage` rebuilt around fresh attempts from the real problem bank: revisit list, stepper, attempt editor, Check my work / I solved it / I’m stuck, one-at-a-time hint ladder via the configured provider, independent fresh retry, and optional save of the completed attempt to the active vault.
+- **Settings and Memories.** `SettingsPage` rebuilt with the five-section layout (General, Tutor + collapsible Advanced, Models with explicit Save key and error state, student-facing Plugins, About disclosure replacing “Local only”). Reading Desk preferences now persist in `~/.mathmate/config.json` (`ui.reading_desk`, new Rust `ReadingDeskPrefs` type + generated TS type); no localStorage use. New `MemoriesPage` lists saved memories (add/forget), next-message context estimate and project/thread usage with optional estimated cost.
+- Verification: `npm run build` clean; `npm test` 296 passed; `cargo check` clean; config unit tests 10 passed; browser checks with mocked Tauri data at 1440×900, 1200×800 and 900×600 covering Desk, Notes preview/edit/guard/search, Library, Open textbooks, Reader/rails, dark PDF treatment, Settings tabs including key-save error, Practice, Memories, Threads and filled thread view.
+
+### Added
+- **UI extension registry spike.** Component tokens and named slots inspired by Pi Roam's plugin model, on the existing React/Tauri stack: `src/lib/uiRegistry.ts` (registration, single-replacement override, ordered slot entries, stable snapshots), `TokenOutlet`/`SlotOutlet` with per-entry error isolation, and `src/ui/tokens.ts` extension points (`sidebar.header`, `sidebar.footer`, `chat.answerFooter`).
+- Sidebar header/title and footer nav rows now render through the registry; assistant answers gained a footer slot with a built-in Copy action and a drop-in contribution (`src/ui/contributions/exampleWidget.tsx`) adding "sessions this week" and "Copy LaTeX". Contributions load via `import.meta.glob` and are code-split; no edits to `Sidebar.tsx`/`ChatMessage.tsx` are needed to add one.
+- Tests: `src/lib/uiRegistry.test.ts`, `src/components/ui/RegistryOutlet.test.tsx`.
+- Verification: `npm test` 279 passed (15 files); `npm run build` clean; browser preview confirmed built-in nav, contributed widgets, KaTeX, and clipboard actions.
+
+### Added (UI registry stage 2)
+- **Per-plugin registration/disposal.** `uiRegistry.activate(plugin)` scopes every `registerComponent`/`registerSlot`/`onDispose` call to a plugin; `PluginHandle.dispose()` removes them in reverse order and restores overridden tokens. Duplicate active ids are rejected; a throwing `activate` rolls back partial registrations. `src/ui/bootstrap.ts` activates the built-in `.core` plugin and loads `src/ui/contributions/*.tsx` modules that default-export a validated `UiPlugin`; a broken module or plugin is logged and skipped.
+- **Extension-point contracts.** `src/ui/contracts.ts` exports every token/slot with an id, a description documenting its props and guarantees, and typed slot `meta` for registries that need entry metadata (e.g. settings tab labels). Slot entries can carry typed metadata.
+- **Settings behind slots.** `SettingsPage` is now a shell (draft state, Save, tabs generated from `meta.label`); General, Chat, Models and About sections are plugins registered on `settings.sections`.
+- **Toolbar behind slots.** Chat toolbar right-side actions (model selector, tutor style, context-panel toggle) are plugins registered on `chat.toolbar.actions`.
+- **Context panel behind slots.** Context panel is now a shell that derives session stats and renders eight registered sections (context window, tokens, cost, related notes, tool calls, attachments, per-message, memory) on `context.panel.sections`.
+- `SlotOutlet` gained `entryId` filtering and `useSlotEntries` was exported for shells that build navigation from slot entries.
+- Verification: `npm test` 285 passed (15 files); `npm run build` clean; browser preview confirmed slot-driven toolbar, context sections, and settings tab switching.
+
+### Added (UI registry stage 3)
+- **Chat message bubbles behind tokens.** New contracts: `chat.message` (whole transcript row, built-in `ChatMessage`), `chat.message.userBubble` (`UserBubble`), `chat.message.assistantBubble` (`AssistantBubble` with a config-reading adapter), `chat.message.toolResultBubble` (`ToolResultBubble`). `ChatPage` renders messages through the `chat.message` token; `ChatMessage` renders role bodies through the three bubble tokens.
+- **Composer behind tokens and slots.** New contracts: `chat.composer` token (built-in `ChatInput` replaces the whole composer), `chat.composer.controls` slot (attach-image and LaTeX tool buttons), `chat.composer.footer` slot (disclaimer row, carries `streaming`/`canSend`/`inputText`), `chat.composer.above` slot (built-in `MathComposer` live KaTeX preview, carries `inputText`/`latexPreview`). `ChatInput` is now a shell for textarea/drag-drop/commands/thumbnails/send; `ChatPage` mounts the composer and above-composer accessories through the registry.
+- Tests: `src/ui/builtins.test.ts` verifies the built-in plugin resolves every token and fills every slot, and disposer removes them.
+- Verification: `npm test` 286 passed (16 files); `npm run build` clean; browser preview confirmed user/assistant bubbles, answer actions, LaTeX live preview, composer controls (attach/LaTeX palette opens), disclaimer footer, and toolbar.
+
+### Added (UI registry stage 4 — plugin manager)
+- **Plugin host (`src/ui/pluginHost.ts`).** Loads contribution modules, activates the built-in plugin plus enabled contributions, and exposes a live snapshot (`loading`, records) to React. Records carry id, name, description, version, source (`builtin`/`contribution`), source path, status (`active`/`disabled`/`error`), error text, and `canToggle`/`canRetry`.
+- **Toggles with disposal + persistence.** `setEnabled(id, enabled)` disposes the plugin handle to remove all its tokens/slot entries immediately and reactivates the loaded plugin on re-enable; choices persist in `localStorage` (`mathmate.ui.plugins`). Load, validation, duplicate-id, and activation errors are shown on the record with a Retry action.
+- **Plugins settings tab.** New built-in settings section ("Plugins", between Models and About) lists every plugin with status, description, version, source path, a switch for contributions, a Built-in lock for core, and a Retry button for failures. Error states previously console-only are now visible.
+- **Plugin metadata.** `UiPlugin` accepts optional `name`, `description`, `version`; built-in core and the example contribution declare them. `bootstrap.ts` now just starts the plugin host.
+- Tests: `src/ui/pluginHost.test.ts` covers activation order, toggle disposal/re-enable, persistence across hosts, load/activation retries, invalid exports, and duplicate ids.
+- Verification: `npm test` 292 passed (17 files); `npm run build` clean; browser preview confirmed the Plugins tab, live toggle removing the example widgets, persistence across reload, and re-enable.
+
+### Changed (UI registry stage 5 — config-only persistence, no localStorage)
+- **All persisted UI state now lives in `~/.mathmate/config.json`** under `ui` (Rust `UIConfig` + generated TS types): `font_size`, `theme`, `disabled_plugins`, `migration_banner_dismissed`, and `book_positions` (`{ page, zoom }` per project). New fields are `#[serde(default)]` so existing config files load unchanged.
+- **Serialized config writes (`src/lib/configPersistence.ts`).** `updateAppConfig` / `updateUiConfig` queue read-modify-write cycles against `Config.get`/`Config.save` so concurrent updates (settings save, theme, plugin toggle, book position) merge instead of clobbering. SettingsPage save, theme changes, plugin toggles, migration dismissal, and PDF positions all go through it.
+- **Plugin host** takes a `PluginPreferences` adapter (default: config `ui.disabled_plugins`); `setEnabled` is async and persists to config. **Theme** loads from `config.ui.theme` on startup and saves via config; `setTheme` no longer touches localStorage. **Migration banner** reads/dismisses `ui.migration_banner_dismissed`. **PDF viewer** restores/saves page+zoom via `ui.book_positions` (debounced, waits for config before overwriting).
+- **No frontend `localStorage` references remain** (`grep` clean).
+- Tests: `src/lib/configPersistence.test.ts` (concurrent merge, settings-save field preservation, queue recovery after failure); `pluginHost.test.ts` updated to an in-memory preferences adapter; Rust test `test_ui_config_backward_compatible_and_roundtrip`.
+- Verification: `npm test` 296 passed (18 files); `npm run build` clean; `cargo test --lib` 182 passed / 1 ignored; `cargo check` clean; browser preview with an emulated `~/.mathmate/config.json` confirmed theme applied from config, disabled plugin loaded from config, toggle wrote `ui.disabled_plugins` back to config, theme switch wrote `ui.theme`, and `localStorage` stayed empty.
+
+---
+
 ## 2026-12-21
 
 ### Added
@@ -26,6 +84,52 @@ All notable changes to MathMate are tracked here.
 ### Fixed
 - `textbook_catalog.rs`: replaced the stale `test_known_entries_have_pdfs` assertion with `test_entries_have_download_url` (accepts HTML/free-online entries with no PDF) and added `test_html_only_entry_reports_no_pdf`.
 - `tools/graph.rs`: replaced approximate `6.283185` test literal with `std::f64::consts::TAU` (fixes deny-by-default clippy error).
+
+---
+
+## 2026-11-19
+
+### Added
+- **Free textbook catalog expanded 61 → 142 entries.** Mined the [Abakcus free-math-textbook list](https://abakcus.com/book-lists/free-math-textbooks) and added 81 verified books: the Yoshiwara algebra/trigonometry series, ORCCA, Stitz–Zeager precalculus, APEX Calculus, Marsden–Weinstein I–III, CLP-4, Guichard, Corral, Keisler, Loomis–Sternberg, Cain and Howell–Mathews complex analysis, Trench real analysis and ODEs, Judson's ODE project, number theory (Stein, Moser, Crisman), combinatorics (Keller–Trotter, Bogart, Wilf, Bender–Williamson), proofs (Zakon, Fields, Ernst, Sundstrom, Morris), geometry (Hitchman, Patrikalakis–Maekawa), probability/statistics (Pishro-Nik, Chan, OpenStax Introductory Statistics, ESL, IMS, SticiGui), and applied math (game theory, numerical analysis, engineering analysis). Direct-PDF sizes come from `Content-Length`/`Content-Range`.
+- **New catalog subjects:** `proofs` and `applied-math`, with labels/colors; `geometry` now has a filter chip. `real-analysis` and `geometry` were already in use but were missing from the taxonomy docs.
+- `docs/mathmate/00_Project_Management/Textbook_Catalog_Backlog.md` now records the mining outcome and the 20 dropped candidates with reasons.
+
+### Changed
+- Catalog provenance and `updated_at` updated to 2026-11-19. Because the JSON is `include_str!`-ed into the Rust binary, a Rust rebuild is required for the new entries to appear at runtime.
+
+---
+
+## 2026-11-01
+
+### Changed
+- **Roadmap consolidated into one followable document.** `docs/mathmate/00_Project_Management/Roadmap.md` is now the single source of planned work: §1 is the ordered Phase 19 correctness queue (19A–19J) with the fix and acceptance test for each item, followed by Phase 17 pedagogy, Phase 18 adoption candidates, learning-intelligence and quality backlogs, structural work, deferred items, and a one-line-per-phase shipped table linking to the archived implementation docs. Shipped phases were compressed from ~230 lines of checklists to a summary table; no open item was dropped.
+- `Home.md` refreshed: status now reflects the shipped surface and the Phase 19 queue, and the development-log index lists the recent entries instead of a single 2026-05-19 link.
+- Broken links removed from the roadmap: the five `archive/Implementation_Phase17_*.md` targets and the `Implementation_Collaboration_Classroom.md` plan were never written; the Phase 17 items are now marked *(no plan yet)*.
+
+### Cleanup
+- Deleted `docs/mathmate/Roadmap.md` — a stale pre-Tauri feature queue ("Active Implementation Queue (2026-05-19)", `swift test`, long-shipped items marked pending) that no document linked to and that contradicted the live roadmap.
+
+---
+
+## 2026-10-31
+
+### Added
+- `docs/mathmate/00_Project_Management/DeepTutor_Adoption_Review.md`: review of HKUDS/DeepTutor (v1.7.0, Apache-2.0) against MathMate's implementation. Prioritised candidates are a durable turn journal that survives a crash mid-stream, a mistake bank with a daily review queue fed by quiz results, a confidence-capped mastery scoring policy, verified page citations with Book-tab jump, a per-call usage ledger, and per-model capability flags. Also records a design pattern for call-time tutor-mode gating. Platform features (multi-user auth, IM partners, module wheels, Docker sandbox, RAG-engine zoo) are explicitly not adopted. No code changes; findings only.
+- `docs/mathmate/00_Project_Management/Roadmap.md`: new proposed Phase 18 (18A–18G) recording those candidates, with cross-links from the spaced-repetition, mastery-schema, and textbook-retrieval items.
+
+---
+
+## 2026-10-25
+
+### Added
+- `docs/mathmate/00_Project_Management/OpenWebUI_Adoption_Review.md`: review of the Open WebUI documentation against MathMate's implementation. Prioritised adoption items are cache-stable prompt assembly (P0), non-destructive input queue while streaming (P0), provider-aware reasoning replay across tool rounds, model-managed memory tools, session content search, task-model titles, textbook page citations, MCP generalization rules, and tool-output trust framing. It also records a bug: `max_tokens` / `temperature` are editable in Settings but never sent to providers. Mermaid diagram rendering is documented as a low-priority stretch goal with a security/streaming design. No code changes; findings only.
+
+---
+
+## 2026-10-24
+
+### Added
+- `docs/mathmate/00_Project_Management/Textbook_Catalog_Backlog.md`: source queue for future catalog additions, seeded with the Abakcus free-math-textbook list (~124 titles across 13 subjects), its coverage relative to the current 61-entry catalog, and the vetting caveats (mixed Amazon/Scribd links, missing license metadata, likely duplicates). Linked from the roadmap's Free Textbook Initiative item.
 
 ---
 

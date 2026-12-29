@@ -1,383 +1,415 @@
 # MathMate Roadmap
 
-## Phase 1: Foundation ✅
-- [x] Create macOS prototype
-- [x] LaTeX rendering (KaTeX)
-- [x] Basic chat UI
+**Single source of truth for planned work.** Nothing else in the repo describes what is next; the stale pre-Tauri queue that used to live at `docs/mathmate/Roadmap.md` was deleted on 2026-11-01.
 
-## Phase 2: Model Integration ✅
-- [x] Providers/Model Config
-- [x] Streaming response handling
-- [x] Reasoning traces separate from answers
+**How to use this file**
 
-## Phase 3: Obsidian Integration ✅
-- [x] Vault scanning & note browser
-- [x] Workspace bundling
-- [x] Wrap-Up study logs
+1. Work §1 top-down. Every item names the files, the fix, and the acceptance test it must land with.
+2. Land one item per commit. Tick its checkbox here, add a `CHANGELOG.md` line, and add a dev-log entry in `03_Dev_Logs/`.
+3. §2–§9 are backlog, not approved execution. An item moves into §1 only when it is scheduled.
+4. Shipped phases keep a one-line summary plus a link to the implementation doc in `archive/`. Do not re-expand them here.
 
-## Phase 4: Polish & Refinement ✅
-- [x] Slash commands (`/help`, `/compact`)
-- [x] Context management
-- [x] Settings UI & Study session history
-
-## Phase 5: Agent Harness ✅
-- [x] Multi-round tool loops
-- [x] Sandboxed file system tools
-- [x] User-defined tool policies
-
-## Phase 6: Learning Workflow ✅
-- [x] Interactive widget framework
-- [x] Persistent SQLite memory (Phases A, B)
-- [x] Per-chat tutor modes
-
-## Phase 7: UI Redesign ✅
-- [x] Project/session hierarchy overhaul
-- [x] Context & Overview panels
-- [x] Settings & Memory management views
-
-## Phase 8: Architecture ✅
-- [x] Native teaching primitives
-- [x] Content containerization & virtualized scroll
-- [x] Backend performance (I/O offload, concurrency audit)
-
-## Phase 9: Visualization + Compiler ✅
-- [x] Intent compiler (natural language → widget spec)
-- [x] Annotation/Tracer system
-- [x] Animation & 3D surface primitives
-
-## Phase 10: Tauri Migration ✅
-- [x] Full web-based architecture (React + Rust + Vite)
-- [x] Native Menu & macOS integration
-- [x] DOM-native streaming & rendering (replaces WKWebView)
+Legend: ✅ shipped · ⬜ open · 💤 deferred · *(no plan yet)* means no implementation doc exists.
 
 ---
 
-## 🚀 Active Development
-### Next: Hardening & Refinement (Phase 11)
+## 1. Now — Phase 19: correctness & data integrity
 
-**Priority 0: Security & Trust** (preempts all other Phase 11 work — see `SECURITY_AUDIT_2026-05-31.md`)
-- [x] **(1) No `eval`/`new Function` on model or user output**: Replace `new Function()` math evaluation in quiz + function-graph renderers with a safe arithmetic parser ([`Implementation_Security_NoEvalOnModelOutput.md`](../archive/Implementation_Security_NoEvalOnModelOutput.md))
-- [ ] ~~**(2) OS keychain for API keys**~~ *(deferred)*: Move provider keys out of plaintext `~/.mathmate/models.json` into macOS Keychain / libsecret / Windows DPAPI ([`Implementation_Security_KeychainKeyStorage.md`](../archive/Implementation_Security_KeychainKeyStorage.md))
-- [x] **(3) Path scoping for filesystem read commands**: Restrict `read_file_as_base64`, legacy `scan_vault`, and legacy `read_note` to vault, session, and project-textbook roots only ([`Implementation_Security_PathScopeGuard.md`](../archive/Implementation_Security_PathScopeGuard.md))
-- [x] **(4) Path scoping for `open_path`**: Restrict to `file:` scheme, allowlisted extensions, and confirm non-vault paths via dialog before passing `confirmed=true` ([`Implementation_Security_PathScopeGuard.md`](../archive/Implementation_Security_PathScopeGuard.md))
-- [x] **(5) Strict Content-Security-Policy**: Add a non-null CSP to `tauri.conf.json` (allow self, IPC, `asset:`, `https:`, inline styles for KaTeX) ([`Implementation_Security_ContentSecurityPolicy.md`](../archive/Implementation_Security_ContentSecurityPolicy.md))
-- [x] **(6) Sanitizer URL allowlist**: Block `javascript:` / `data:` / `file:` in `<a href>` and `<img src>`; auto-inject `rel="noopener noreferrer"` for `target="_blank"`; forbid `formaction`/`ping`/`autofocus` ([`Implementation_Security_SanitizerHardening.md`](../archive/Implementation_Security_SanitizerHardening.md))
-- [x] **(7) Memory → prompt isolation**: Scanner for injection patterns on memory write; wrap retrieved items in a clearly delimited "Memory Context" block with size caps ([`Implementation_Security_MemoryPromptIsolation.md`](../archive/Implementation_Security_MemoryPromptIsolation.md) — extends [`Implementation_AgentMemory_PhaseD_SafetySanitization.md`](../archive/Implementation_AgentMemory_PhaseD_SafetySanitization.md))
-- [x] **(8) Study-log path containment**: `save_wrap_up` must canonicalize `vault_path` and verify the final file is inside it; prefix generated markdown with an "auto-generated" banner ([`Implementation_Security_StudyLogPathContainment.md`](../archive/Implementation_Security_StudyLogPathContainment.md))
-- [x] **(9) Anchor `rel` attribute**: `target="_blank"` from sanitized output must include `rel="noopener noreferrer"` to prevent tab-nabbing (covered by item 6) ([`Implementation_Security_SanitizerHardening.md`](../archive/Implementation_Security_SanitizerHardening.md))
-- [ ] **(10) Book tab PDF streaming**: Replace the whole-file base64 round-trip (`read_project_textbook` → `atob` → Blob) with a custom `book://` Tauri URI scheme supporting HTTP Range requests, so pdf.js fetches only the xref + requested page on first Book-tab visit. Eliminates multi-second first-visit delay for 1000+ page textbooks and is strictly more secure (project-id-only URL, server-side `PathScope::guard` per request). macOS v1; Windows/Linux to follow. ([`Implementation_BookTab_PdfStreaming.md`](../archive/Implementation_BookTab_PdfStreaming.md))
+A static call-path audit on 2026-10-31 found that several shipped features are not wired end to end, and that some persistence paths can lose data or silently hide it. **This is a defect queue, not feature work.** No code was changed during the audit; the findings were re-confirmed against `main` on 2026-11-01.
 
-## Phase 12: Chat Timeline & Tool System
+Every fix lands with the acceptance test named in its section. The app was not runnable in the audit environment (frontend deps absent; `cargo test` blocked by missing `dbus-1.pc`), so treat line numbers as orientation, re-locate symbols before editing.
 
-The chat UI is rebuilt around a **segment-based timeline** model. Every assistant response is a chronological sequence of thinking traces, tool calls (with results), and user-facing content — rendered inline in a scrollable timeline.
+| # | Priority | Area | Status |
+|---|---|---|---|
+| 19A | P1 | Textbook download + ID derivation | ⬜ |
+| 19B | P1 | Unicode-safe textbook search | ⬜ |
+| 19C | P1 | Active vault is authoritative | ⬜ |
+| 19D | P1 | Widget segments + hint-ladder persistence | ⬜ |
+| 19E | P1 | Anthropic streaming | ⬜ |
+| 19F | P1/P2 | Atomic writes, visible corruption | ⬜ |
+| 19G | P2 | Rename only the active session | ⬜ |
+| 19H | P2 | Consolidate session lifecycle | ⬜ |
+| 19I | P2 | Command-contract guards | ⬜ |
+| 19J | P3 | Cleanup | ⬜ |
 
-**Phase 12 implementation constraints (v1):**
-- Canonical segment schema across Rust + TS (no double-encoded JSON for tool args/results)
-- Backward-compatible session loading for legacy JSONL messages (`segments` missing)
-- OpenAI-compatible tool-calling protocol (`tool_call_id` preserved, `tool` role result messages)
-- Fragmented `delta.tool_calls` parser support (multi-call + partial arguments assembly)
-- Safety guardrails: max tool rounds, per-tool timeouts, bounded tool payload sizes
-- Reasoning traces remain visible as plain text in timeline UI (user-collapsible)
+**Execution order:** 19A–19B (textbook core) → 19C–19E (vault/segment/provider contracts) → 19F (durability) → 19G–19H (session lifecycle) → 19I (guards) → 19J (opportunistic).
 
-### A — Timeline Data Model
-- [x] **Message segments + compatibility adapters**: Add ordered `MessageSegment` in Rust/TS (`thinking`, `tool_call`, `tool_result`, `content`), preserve user `content` for multimodal/legacy fallback, and update JSONL serialization + load adapters ([`Implementation_Timeline_TimelineDataModel.md`](../archive/Implementation_Timeline_TimelineDataModel.md))
-- [x] **Streaming contract normalization**: Add parser contract for fragmented tool-call deltas and emit complete tool-call events to the store layer ([`Implementation_Timeline_TimelineDataModel.md`](../archive/Implementation_Timeline_TimelineDataModel.md))
+### 19A — Textbook download and ID derivation (P1)
 
-### B — Tool Registry & Execution
-- [x] **Tool definitions (v1 scope)**: Three initial tools (`calculate`, `graph`, `vault_search`) as OpenAI-compatible function definitions in a Rust `tools/` module ([`Implementation_Timeline_ToolRegistryExecution.md`](../archive/Implementation_Timeline_ToolRegistryExecution.md))
-- [x] **Tool executors (Rust, restricted v1)**: `calculate` numeric evaluation via `meval` (no symbolic CAS), `graph` 2D function point generation only, `vault_search` bounded note retrieval via existing vault module ([`Implementation_Timeline_ToolRegistryExecution.md`](../archive/Implementation_Timeline_ToolRegistryExecution.md))
-- [x] **Multi-round loop + guardrails**: `chatStore` streams → dispatches tool calls to Rust → injects tool results (`tool` role) → continues model loop with max-round/timeout/size limits ([`Implementation_Timeline_ToolRegistryExecution.md`](../archive/Implementation_Timeline_ToolRegistryExecution.md))
+**Failure.** A catalog download reports success but never attaches the PDF to the project, and textbook indexing is never enabled.
 
-### C — Timeline Rendering UI
-- [x] **Segment components**: ThinkingSegment, ToolCallSegment, ToolResultSegment, ContentSegment — each with dedicated UI state and status visuals ([`Implementation_Timeline_RenderingUI.md`](../archive/Implementation_Timeline_RenderingUI.md))
-- [x] **Live streaming inline**: `streamSegments` rendered inside the in-progress assistant message (no detached Footer overlay); auto-scroll keyed to segment updates ([`Implementation_Timeline_RenderingUI.md`](../archive/Implementation_Timeline_RenderingUI.md))
-- [x] **Reasoning visibility + rollout safety**: Thinking stays visible plain text by default (collapsible), with timeline UI shipped behind a temporary feature flag and legacy fallback preserved ([`Implementation_Timeline_RenderingUI.md`](../archive/Implementation_Timeline_RenderingUI.md))
-- [x] **OpenRouter reasoning opt-in**: Send `include_reasoning: true` for OpenRouter streams so reasoning-capable models populate the existing plain-text thinking trace UI.
+- `src/lib/api/textbook.ts:88-89` sends `{ catalogId, format }`. The Rust command takes `catalog_id` and `project_id` (`src-tauri/src/lib.rs:653-656`); it writes `project.textbook_path` only when `project_id` is present (`:662-669`).
+- All call sites pass only the id: `src/pages/LibraryPage.tsx:116`, `src/components/TextbookCatalog.tsx:99`, `src/components/TextbookDetailsPanel.tsx:30`. They then report “downloaded successfully,” but the Book tab still sees no textbook.
+- `textbook.ts:145-146` sends `{ path }` for `derive_textbook_id`, whose Rust parameter is `pdf_path`; Tauri's camelCase argument mapping therefore requires `pdfPath` (`lib.rs:698-700`). `BookPage.tsx:82-88` swallows the rejection, `textbookId` stays `null`, and `PdfViewer.tsx:140-145` permanently disables `useTextbookIndexer`.
 
-### D — Chat View: Process Block & Tool Formatting
-- [x] **Tool format utilities**: Deterministic `formatToolCall`, `formatToolResult`, `formatToolInput`, and `renderToolOutput` functions covering all 7 built-in tools with structured output renderers and raw JSON fallback for unknown tools ([`Implementation_ChatView_ToolFormat.md`](../archive/Implementation_ChatView_ToolFormat.md))
-- [x] **Process Block redesign**: Replace per-segment rendering with a unified collapsible Process Block wrapping all pre-answer activity (thinking + tool calls in chronological order). Auto-expands during streaming, collapses on completion. Handles Case A (pure tool calling) and Case B (reasoning with embedded tool calls) correctly ([`Implementation_ChatView_ProcessBlock.md`](../archive/Implementation_ChatView_ProcessBlock.md))
+**Fix.**
 
----
+- Change the wrapper to `download(catalogId: string, projectId?: string)` and invoke `{ catalogId, projectId }`. Either implement `format` in Rust (it currently only downloads PDFs) or remove it from the TS signature.
+- Pass `currentProject?.id` at all three call sites; keep the post-download `loadProjects()` so the new `textbook_path` reaches the UI.
+- Change `deriveId(pdfPath: string)` and invoke `{ pdfPath }`; surface a failure in `BookPage` instead of an empty `.catch`.
+- Add a wrapper contract test or command-signature check that catches wrong keys. `scripts/check-api-commands.mjs` only compares `@command:` annotations (77/77 passes despite these two defects), so it cannot catch this class of bug — see 19I.
 
-**Priority 1: Session Management**
-- [x] **Session Manager UI**: Dedicated view for browsing, searching, and bulk-managing all sessions across projects ([`Implementation_SessionManager.md`](../archive/Implementation_SessionManager.md))
+**Acceptance.** Downloading into a project sets `textbook_path`, the Book tab opens the PDF, `deriveId` returns the 24-char id, and the indexer transitions out of disabled. A deliberately wrong key fails the new contract test.
 
-**Priority 2: Quality & Stability**
-- [ ] **Math answer quality**: Step verifier + mistake detector ([`Implementation_MathQualityTools.md`](../archive/Implementation_MathQualityTools.md))
-- [ ] **Learner Levels**: Adapt tutoring depth automatically ([`Implementation_LearnerLevels.md`](../archive/Implementation_LearnerLevels.md))
-- [ ] **Quiz Command**: Wire `/quiz` with existing primitives ([`Implementation_QuizSlashCommand.md`](../archive/Implementation_QuizSlashCommand.md))
+### 19B — Unicode-safe textbook search (P1)
 
-**Priority 3: Memory & Context**
-- [ ] **Memory Hardening**: Retrieval tiers (working/episodic/semantic), trust scoring, and lineage support ([`Implementation_AgentMemory_PhaseC_TieringTrust.md`](../archive/Implementation_AgentMemory_PhaseC_TieringTrust.md))
-- [ ] **Sanitization**: Block prompt injection/exfiltration in memory ([`Implementation_AgentMemory_PhaseD_SafetySanitization.md`](../archive/Implementation_AgentMemory_PhaseD_SafetySanitization.md)) — see also [`Implementation_Security_MemoryPromptIsolation.md`](../archive/Implementation_Security_MemoryPromptIsolation.md) for retrieval-side hardening
+**Failure.** `search_textbook` can panic on ordinary math/non-ASCII page text.
 
-**Priority 4: Textbook & PDF Pipeline**
-- [x] **PDF Processing**: ~~Indexing engine for textbooks using `pymupdf`~~ → Implemented with `lopdf` (pure Rust). Extracts PDF outline/bookmarks as TOC and auto-generates vault study notes (chapters/sections/PROGRESS.md) via Project Settings UI. ([`Implementation_VaultSearchRetrieval.md`](../archive/Implementation_VaultSearchRetrieval.md))
-- [x] **PDF Viewer Tab**: Dedicated in-app Book tab with full-width pdf.js rendering, page navigation, zoom, and drag-to-capture region selection. Drag a region → image auto-attaches to chat input → navigate to Chat. Eliminates the external PDF app + screenshot workflow. ([`Implementation_PDFViewerTab.md`](../archive/Implementation_PDFViewerTab.md))
-  - 2026-06-09: Fixed HiDPI pdf.js canvas scaling so zoom/Fit Width re-render the actual page width rather than only resizing the viewport/container.
-  - 2026-06-09: Added embedded PDF bookmark navigation and explicit validated page-jump controls.
-  - 2026-06-09: Added in-memory PDF Blob/document caching for faster Book tab revisits and replaced fragile drag capture with an explicit movable/resizable Capture Region box.
-- [x] **Free Textbook Initiative**: Community-indexed collection of open-source math texts ([`Implementation_FreeTextbooks.md`](../archive/Implementation_FreeTextbooks.md))
-  - 2026-06-09: Phase 1 complete — 25-entry static catalog, Rust module with download, catalog dialog UI, Project Settings integration. See dev log for details.
-- [x] **Textbook Content Integration**: Full-text search + agent-proactive retrieval powered by pdf.js text extraction and keyword indexing. ([`Implementation_TextbookContentIntegration.md`](../archive/Implementation_TextbookContentIntegration.md))
-  - 2026-06-09: Phase 1 complete — search index engine (`textbook_index.rs`), pdf.js text extraction hook (`useTextbookIndexer`), agent-proactive `search_textbook` tool, indexing progress UI in PdfViewer toolbar, system prompt injection. See dev log for details.
+- `src-tauri/src/textbook_index.rs:230` slices `&text_lower[..text_lower.len().min(200)]`; byte 200 is not guaranteed to be a UTF-8 boundary.
+- `textbook_index.rs:262-281` finds byte offsets in `text_lower` and then applies `start`/`end` to the original `text`. Lowercasing can change byte length (for example `İ`), and `best_pos + 200` can split a code point even when the lowercased text is well-formed.
 
-**Priority 5: Learning Intelligence**
-- [ ] **4-Axis Mastery Scoring**: Extend memory DB from a single score to `memory / comprehension / structure / application` axes — the data-layer foundation for the evaluator and knowledge graph ([`Implementation_MasteryScoring4Axis.md`](../archive/Implementation_MasteryScoring4Axis.md))
-- [ ] **Mastery Evaluator Agent**: Post-session LLM pass over the chat transcript that scores concepts and writes back to memory DB; upgrades `wrapup.rs` with an intelligent study log ([`Implementation_MasteryEvaluator.md`](../archive/Implementation_MasteryEvaluator.md))
-- [ ] **Feynman Mode**: Dedicated study mode where the AI plays a curious non-expert student and the user teaches the concept — multi-turn, session-persisted, feeds comprehension scores to memory ([`Implementation_FeynmanMode.md`](../archive/Implementation_FeynmanMode.md))
-- [ ] **Spaced Repetition Flashcards**: AI-generated card decks with SM-2 scheduling, 4-button self-rating, due-today queue, and `/flashcards` slash command ([`Implementation_SpacedRepetitionFlashcards.md`](../archive/Implementation_SpacedRepetitionFlashcards.md))
-- [ ] **Knowledge Graph View**: Force-directed 2D concept map per project — nodes sized/colored by mastery, typed edges from evaluator, clickable 4-axis breakdown with Feynman/quiz quick-launch ([`Implementation_KnowledgeGraph.md`](../archive/Implementation_KnowledgeGraph.md))
+**Fix.**
 
----
+- Replace the fixed byte prefix with a char-boundary-safe prefix (`floor_char_boundary`/`char_indices`) when computing the heading bonus.
+- Compute the snippet around the match using character-boundary offsets from the same string that is sliced. Do not reuse offsets from a separately lowercased copy unless a boundary map is built.
+- Add `textbook_index` tests with `α`, `∫`, and `İ` near byte 200, plus a query that matches after a multibyte prefix; assert no panic and a valid snippet.
 
-## Phase 13: Synapse MCP Integration
+**Acceptance.** Search returns results for a page containing multibyte text, with a snippet that starts/ends on char boundaries and points at the matching region.
 
-Replace MathMate's hand-rolled vault tools with the Synapse knowledge base, connected via a managed stdio subprocess speaking the MCP JSON-RPC protocol. Gives the AI agent FTS5 search, proper read/update/delete with frontmatter preservation, backlinks, and pagination — and rebuilds the Vault UI on top of these richer primitives.
+### 19C — Make the active vault authoritative (P1)
 
-See master overview: [`Implementation_SynapseIntegration.md`](../archive/Implementation_SynapseIntegration.md)
+**Failure.** Multi-vault UI and backend disagree; adding or switching a vault can leave tools on the old vault, and removing a vault can leave its path authorized.
 
-### 13A — MCP Subprocess Client
-- [x] **Synapse MCP subprocess client**: New `mcp_client.rs` module that spawns `synapse mcp start --vault <path>`, speaks JSON-RPC over stdin/stdout, and exposes `start_synapse_mcp` / `stop_synapse_mcp` / `synapse_mcp_status` Tauri commands. Tool routing updated to proxy `note_*` calls through `McpClient`; old vault tools kept as fallback. Binary resolved from `SYNAPSE_BIN` env var → `~/.cargo/bin/synapse` → dev workspace sibling. Synapse status indicator in VaultPage toolbar. ([`Implementation_Synapse_Phase1_McpSubprocess.md`](../archive/Implementation_Synapse_Phase1_McpSubprocess.md))
+- `src-tauri/src/services/path.rs:171-173` builds allowed roots from the deprecated `project.vault_path` only; `project.vaults` and `active_vault_id` are ignored.
+- `lib.rs:322-363` (`set_active_vault`, `add_vault`) mutates `vaults`/`active_vault_id` and never updates `vault_path`.
+- `lib.rs:731-734` resolves the tool vault from `p.vault_path`, so built-in vault tools keep using the original vault after a switch.
+- `src/pages/PracticePage.tsx:262` writes attempt notes to `project.vaults[0]`, not the active vault.
 
-### 13B — Vault UI Redesign
-- [x] **Vault page on Synapse API**: Replace `scan_vault`/`read_note` with `note_list` (real titles + pagination), FTS search bar (`note_search`), edit mode (`note_update`), new note button (`note_create`), and backlinks panel (`note_backlinks`). Add Synapse status indicator to toolbar. ([`Implementation_Synapse_Phase2_VaultUI.md`](../archive/Implementation_Synapse_Phase2_VaultUI.md))
+**Fix.**
 
-### 13C — Context Panel & Chat Integration
-- [x] **Related Notes in context panel**: Background `note_search` on the last 3 user messages (debounced 1.5s); top-5 results shown as clickable links in a new "Related Notes" section of the context panel. Hidden when Synapse is not running. ([`Implementation_Synapse_Phase3_ContextIntegration.md`](../archive/Implementation_Synapse_Phase3_ContextIntegration.md))
-- [x] **Note citation chips**: After the agent calls `note_create` or `note_update`, a small chip appears below the assistant message linking to the written file; clicking navigates to the Vault tab and selects the note. ([`Implementation_Synapse_Phase3_ContextIntegration.md`](../archive/Implementation_Synapse_Phase3_ContextIntegration.md))
-- [x] **Quick Save button**: Hover affordance on assistant messages to save the content as a new vault note via `note_create`; pre-fills title from session name + date. ([`Implementation_Synapse_Phase3_ContextIntegration.md`](../archive/Implementation_Synapse_Phase3_ContextIntegration.md))
+- Use `project::active_vault(project)` (`src-tauri/src/project.rs:51`) wherever the backend needs the current vault (tool execution, write targets, Synapse start).
+- Build allowed roots from every `project.vaults[].path` (plus the textbook path); then removing a vault automatically removes its root. Keep the fixed `~/.mathmate` roots for sessions/projects.
+- Migrate the five vault-mutating commands in `lib.rs` (or at least their reads) through `ProjectService`/`migrate_project`; do not let one layer update `vaults` while another reads `vault_path`.
+- In `PracticePage`, resolve `active_vault_id` with `vault_path` only as a legacy fallback.
+- Add Rust tests: create project with V1, add V2, switch to V2, then `scan`/`read_note`/`execute_tool` use V2; remove V1 and confirm V1 is denied.
 
----
+**Acceptance.** The vault used by UI and tools follows `active_vault_id`; a newly added vault is readable/writable without restarting; a removed vault is no longer an allowed root.
 
-## Phase 14: Architectural Hardening
+### 19D — Persist widget segments and hint-ladder state (P1)
 
-Address structural debt identified in the 2026-06-12 codebase review. **No new features** in this phase; every sub-phase is a no-behavior-change refactor. The goal is to raise the floor so the next ten features can be added without re-fighting the same abstractions.
+**Failure.** The frontend can construct `hint-ladder` and `proof-critique` segments that Rust cannot deserialize, and hint updates are never saved.
 
-See overview: [`Implementation_Phase14_ArchitecturalHardening.md`](../archive/Implementation_Phase14_ArchitecturalHardening.md)
+- `src/lib/types.ts:48-57` adds `hint-ladder` and `proof-critique` to `MessageSegment`.
+- `src-tauri/src/services/session.rs:85-101` `SegmentKind` has only `thinking`, `tool_call`, `tool_result`, and `content`. `append_message` deserializes `Message`, so an unknown tag fails before persistence.
+- `/problem` builds a hint-ladder segment (`src/stores/commandStore.ts:53-69`); the critique panel appends a proof-critique segment (`src/components/chat/ProofCritiquePanel.tsx:174-192`). Both paths are therefore broken.
+- `src/components/chat/AssistantBubble.tsx:94-107` updates hint state by mutating `message.segments` and explicitly notes that this “would trigger a session save” but does not. Reload loses the state, and the mutation may not re-render.
 
-### 14G — Cleanup & Dead Code Removal (lowest risk, do first)
-Quick, *no-behavior-change* cleanups surfaced by the review. Each item is an independent PR.
+**Fix.**
 
-- [x] **G.1 — Remove dead `_toolCallDeltas` field**: The field is written repeatedly in `chatStore.sendMessage` but read by no consumer. Repo-wide grep confirms no reads. ([`Implementation_Phase14G_Cleanup.md`](../archive/Implementation_Phase14G_Cleanup.md))
-- [x] **G.2 — Reconcile `open_path.confirmed` contract** *(policy-sensitive)*: Kept `confirmed` and documented the two-step confirmation flow in Rust doc comment + both TS call-sites. ([`Implementation_Phase14G_Cleanup.md`](../archive/Implementation_Phase14G_Cleanup.md))
-- [x] **G.3 — Fix `wrapup.rs:178` TODO**: `session_id` now flows from frontend → Tauri command → `save_wrap_up`. ([`Implementation_Phase14G_Cleanup.md`](../archive/Implementation_Phase14G_Cleanup.md))
-- [x] **G.4 — Remove no-op tests in `pathscope.rs`**: Removed 6 no-op tests + unused `is_within` dead code. 92 real tests survive. ([`Implementation_Phase14G_Cleanup.md`](../archive/Implementation_Phase14G_Cleanup.md))
-- [x] **G.5 — Replace dynamic `await import` in `App.tsx` and `chatStore.ts`**: Static imports added; `chatStore` now uses the already-imported `invoke` wrapper. ([`Implementation_Phase14G_Cleanup.md`](../archive/Implementation_Phase14G_Cleanup.md))
-- [x] **G.6 — Add `useRef` mount-once guard in `Layout`**: Prevents phantom session creation on remount. ([`Implementation_Phase14G_Cleanup.md`](../archive/Implementation_Phase14G_Cleanup.md))
-- [x] **G.7 — Tighten `assembleToolCalls` argument parsing**: Malformed JSON now throws `StreamError(502, retryable: false)`. ([`Implementation_Phase14G_Cleanup.md`](../archive/Implementation_Phase14G_Cleanup.md))
-- [x] **G.8 — Add `unlistenRef` cleanup pattern in `App.tsx`**: Scalable `useRef<(() => void)[]>` array of unsub functions. ([`Implementation_Phase14G_Cleanup.md`](../archive/Implementation_Phase14G_Cleanup.md))
-- [x] **G.9 — Move JSON-RPC envelope unwrap into `mcp_client.rs`**: Added `call_unwrapped` method; `synapse_call` simplified to one line. ([`Implementation_Phase14G_Cleanup.md`](../archive/Implementation_Phase14G_Cleanup.md))
-- [x] **G.10 — Replace `synapse_tools` string array in `execute_tool`**: Now queries live `client.list_tools()`; no more hardcoded drift risk. ([`Implementation_Phase14G_Cleanup.md`](../archive/Implementation_Phase14G_Cleanup.md))
-- [x] **G.11 — Decide: error banner vs. chat-as-error-message**: Documented the dual-surface pattern; TODO for 14E.1 consolidation into `<ErrorBanner>`. ([`Implementation_Phase14G_Cleanup.md`](../archive/Implementation_Phase14G_Cleanup.md))
-- [x] **G.12 — Remove unused `visionFilterEnabled` flag in `configStore`**: Finding was stale — already wired to `ModelSelector.tsx` with toggle chip + filter logic. No change needed. ([`Implementation_Phase14G_Cleanup.md`](../archive/Implementation_Phase14G_Cleanup.md))
-- [x] **G.13 — Strengthen `scripts/check-no-eval.mjs`**: Now catches bare `Function(`, `(0, eval)`, and `setTimeout/setInterval` string-code patterns. All 6 fixture patterns detected. ([`Implementation_Phase14G_Cleanup.md`](../archive/Implementation_Phase14G_Cleanup.md))
-- [x] **G.14 — Cap `streamedText` / `streamedThinking` growth**: 1 MB cap per accumulated string with `StreamError` on overflow. ([`Implementation_Phase14G_Cleanup.md`](../archive/Implementation_Phase14G_Cleanup.md))
-- [x] **G.15 — Add `@command:` JSDoc annotations + diff-check script**: `scripts/check-api-commands.mjs` diffs `invoke_handler!` in `lib.rs` against `@command:` annotations in `lib/api/*.ts`. Currently tracking 76 commands (evolved from 63 at creation). Added 11 missing annotations to memory/files/config/vault/textbook API modules. ([`Implementation_Phase14G_Cleanup.md`](../archive/Implementation_Phase14G_Cleanup.md))
+- Add `SegmentKind::HintLadder` and `SegmentKind::ProofCritique` in Rust with the exact JSON field names the frontend uses. `hintsRevealed`/`hintsUsed` are camelCase in `types.ts` while existing segment fields are snake_case; use explicit `#[serde(rename = "...")]` or change the TS shape deliberately in one migration.
+- Add a narrow persistence command for segment updates (for example `update_message_segment(session_id, message_id, segment)`) or rewrite the owning message through `SessionService`. Never mutate a React prop as the save path.
+- Keep `adaptLegacyMessage` working for sessions without these segments.
+- Add round-trip tests: append each widget, load the session, assert all fields; update hint reveal/outcome, reload, assert the new values.
 
-### 14A — Typed Tauri API Client
-- [x] **Typed `invoke` wrappers in `src/lib/api/*`**: 8 modules (`sessions`, `projects`, `config`, `memory`, `tools`, `vault`, `files`, `textbook`, `wrapup`) with typed args/return + `@command:` JSDoc annotations + `index.ts` barrel with `api` facade. All 40+ call sites migrated across stores and components. Dynamic `await import("../lib/tauri")` eliminated from `providers.ts` and `ContextPanel.tsx`. Raw `invoke` now lives only in `lib/api/` and `lib/tauri.ts`. ([`Implementation_Phase14A_TypedTauriApiClient.md`](../archive/Implementation_Phase14A_TypedTauriApiClient.md))
-- [x] **ESLint rule** banning raw `invoke` outside `lib/api/` and `lib/tauri.ts`: `scripts/check-no-raw-invoke.mjs` prebuild guard. 0 violations in 145 source files.
-- [x] **Wrapper-coverage diff-check script** in `prebuild`: `scripts/check-api-commands.mjs` (see G.15 above).
+**Acceptance.** `/problem` and proof critique survive a session reload; revealing a hint, marking solved/stuck, and editing the attempt persist; malformed/unknown segment tags are rejected with a typed error instead of a silently skipped line.
 
-### 14F — CSS Module Migration (top patterns)
-- [x] **Shared `src/styles/components.css`**: 10+ shared classes — `.btn-icon`, `.btn-icon-danger`, `.btn-primary`, `.btn-primary-large`, `.list-row`, `.tooltip`, `.menu-item`, `.model-select-row`, `.image-row`, `.catalog-card`, `.menu-row`.
-- [x] **`clsx` utility**: Tiny `cx()` function at `src/lib/clsx.ts` for conditional class merging.
-- [x] **File-by-file `.module.css` migration**: `Sidebar` (800→600 lines), `ChatInput`, `ChatMessage`, `LaTeXPalette`, `VaultPage`, `OverviewPage` — all with co-located `.module.css`.
-- [x] **Hover handler elimination**: ALL `onMouseEnter`/`onMouseLeave` inline-style-mutation patterns removed from `Sidebar`, `ChatInput`, `ChatMessage`, `LaTeXPalette`, `ModelSelector`, `RecentImagesPanel`, `TextbookCatalogCard`, `VaultPage`, `OverviewPage`, `BulkActionBar`, `SessionTableRow`, `SessionDetailPanel`. Now using GPU-accelerated CSS `:hover` pseudo-classes.
-- [x] **ESLint rule banning `style={{...}}` > 5 lines / > 4 keys**: `scripts/check-inline-styles.mjs` informational lint (318 violations across 39 files — full migration deferred to follow-up). Runs as warning by default; `--strict` flag for CI gate.
+### 19E — Wire Anthropic streaming (P1)
 
-### 14E — Unified Error Model
-- [x] **Rust `AppError` enum** in `src-tauri/src/error.rs`: 11 variants with `#[serde(tag = "kind")]`, `is_retryable()`, `From` impls for `io::Error`, `rusqlite::Error`, `serde_json::Error`. 9 tests. (14E.0)
-- [x] **TS `AppError` union** in `src/lib/error.ts`: 12 variants (`auth`..`unknown`), `toAppError(err: unknown)`, `isRetryable`, `isAuth`, `isCancelled`, `errorFromStatus(status, msg, opts?)`. 24 tests. (14E.0)
-- [x] **Map `StreamError` → `AppError`**: `providers.ts` now throws typed `AppError` objects from every error path via `errorFromStatus()`. Internal `StreamError` instances (abort reasons) are converted before re-throw. `chatStore.ts` retry logic uses `isRetryable(appErr)` instead of `err instanceof StreamError`. (14E.0)
-- [x] **`<ErrorBanner>` component** with kind-specific icons and actions (Retry for `network`/`rate_limit`/`server`/`unavailable`, Dismiss for the rest). ([`Implementation_Phase14E_UnifiedErrorModel.md`](../archive/Implementation_Phase14E_UnifiedErrorModel.md))
-- [x] **All Rust commands return `Result<T, AppError>`** (zero `map_err(|e| e.to_string())` boilerplate). (14E.1)
-- [x] **Fix `session.append_message` data-loss risk**: Write-before-memory ordering + `fsync` in `SessionService::append`. ([`Implementation_Phase14E_UnifiedErrorModel.md`](../archive/Implementation_Phase14E_UnifiedErrorModel.md))
-- [x] **chatStore + configStore + vaultStore**: error fields use `AppError`; catch blocks use `toAppError(err).message`. (14E.1)
+**Failure.** Anthropic-native streaming returns no content.
 
-### 14C — Rust Service Layer
-- [x] **`services/path.rs` with centralized `PathScope::guard`**: Replaces 4 inline reimplementations in `lib.rs`. `guard(raw_path, project_id, check_extension) -> Result<PathBuf, AppError>` + `guard_soft` for two-step `open_path` flow + `open_with_system` co-located + `build_allowed_roots` moved from lib.rs. 7 tests.
-- [x] **`SessionService`**: 12 session commands migrated to `svc.sessions.method()`. Service owns its own JSONL I/O, path resolution, and last-session persistence. 7 unit tests. (`services/session.rs` — 460 lines). Legacy `session.rs` kept for backward compat with `wrapup.rs` and `project.rs` (to be migrated in subsequent steps).
-- [x] **`MemoryService`**: 6 memory commands migrated to `svc.memory.method()`. Service owns lazy-init SQLite connection (replaces `AppState.db`). DB lifecycle removed from `AppState`. Added `open_db_at` for explicit-path DB open. 15 unit tests (store, query, forget, safety scan at 3 modes, profile, edge cases). (`services/memory.rs` — 420 lines).
-- [x] **One service module per domain**: all 63 Tauri commands migrated — PathScope, SessionService, MemoryService, ProjectService, ConfigService, ImageService, VaultService, WrapUpService, TextbookService, ModelCatalogService, SynapseService. ([`Implementation_Phase14C_RustServiceLayer.md`](../archive/Implementation_Phase14C_RustServiceLayer.md))
-- [x] **`AppServices` container** managed by Tauri. Registered via `.manage()`. Path-using commands migrated: `read_file_as_base64`, `open_path`, `scan_vault`, `read_note`, `read_project_textbook` all now one-liners calling `svc.path.guard()`.
-- [x] **Channel-based `SynapseService` background task**: The MCP client I/O moves off the main task; the BufReader no longer holds a Tauri-wide mutex. ([`Implementation_Phase14C_RustServiceLayer.md`](../archive/Implementation_Phase14C_RustServiceLayer.md))
-- [x] **`r2d2_sqlite` connection pool**: Replaces `Mutex<Option<Connection>>`. Removes a latent contention bug between concurrent `query_memories` and `store_memory_with_safety`. ([`Implementation_Phase14C_RustServiceLayer.md`](../archive/Implementation_Phase14C_RustServiceLayer.md))
-- [ ] **Follow-up (2026-10-08):** the legacy flat modules were not removed and still overlap with `services/`; see [`Implementation_ServiceLayerCompletion.md`](../Implementation_ServiceLayerCompletion.md).
+- `src/lib/providers.ts:437-470` builds the Anthropic request, but the stream loop at `:560-589` only accepts OpenAI `data:` frames and calls `parseOpenAIFrame`.
+- `parseAnthropicFrame` (`providers.ts:276`) is referenced only from `providers.anthropic.test.ts`; `readSSEFrames` (`providers.ts:68`) is also unused in production.
+- Anthropic events use `type` and have no `choices`, so the loop ignores every frame and finishes with an empty response.
 
-### 14B — Stream Turn Orchestrator
-- [x] **`lib/turn/orchestrator.ts`**: `runTurn()` async generator extracted from `chatStore.sendMessage`. Coordinates streaming + multi-round tool loop; yields `TurnEvent`s. `chatStore.ts`: 843→692 lines (−151).
-- [x] **`lib/turn/prompt.ts`**: `buildSystemPrompt()` pure function extracted from the 60-line system-prompt literal in `sendMessage`. *(2026-10-08: extracted but not wired in at the time — `chatStore` kept a second copy. It is now the single source and is unit-tested.)*
-- [x] **`lib/turn/types.ts`**: `TurnEvent` discriminated union (10 variants), `TurnInput`, `TurnDeps` (injectable I/O).
-- [x] **Orchestrator unit tests** (13 tests): text-only, tool round (single + timeout + max-rounds), abort, network error, 1 MB overflow, memory storage, segment accumulation.
-- [x] **Move auto-store-memory out of the streaming loop** into a Zustand subscription. ([`Implementation_Phase14B_StreamTurnOrchestrator.md`](../archive/Implementation_Phase14B_StreamTurnOrchestrator.md))
+**Fix.**
 
-### 14D — Vault Backend Abstraction
-- [x] **`VaultBackend` strategy interface**: `list`, `read`, `write`, `create`, `delete`, `search`, `backlinks`, `vaultInfo`, `healthCheck`. Replaces 9 inlined `if (synapseRunning) ... else ...` branches. ([`Implementation_Phase14D_VaultBackend.md`](../archive/Implementation_Phase14D_VaultBackend.md))
-- [x] **`SynapseBackend` and `LegacyBackend` implementations**: Each with its own response normalizer. ([`Implementation_Phase14D_VaultBackend.md`](../archive/Implementation_Phase14D_VaultBackend.md))
-- [x] **Shared `normalize*.ts` test fixtures**: Single place where Synapse's `{ path, title, snippet? }` becomes the frontend's `{ path, title, modifiedAt?, sizeBytes? }`. ([`Implementation_Phase14D_VaultBackend.md`](../archive/Implementation_Phase14D_VaultBackend.md))
-- [x] **`projectStore.setCurrentProject` constructs the backend**: The Synapse/legacy decision lives in exactly one place. ([`Implementation_Phase14D_VaultBackend.md`](../archive/Implementation_Phase14D_VaultBackend.md))
+- Branch on `wireVariant` in `streamChat`: for `anthropic_native`, create an `AnthropicParseState`, consume `readSSEFrames` (or the equivalent event/data splitter), call `parseAnthropicFrame` with the event and data, and yield its chunks. Preserve `message_start`/`message_delta` usage and `message_stop` completion.
+- For the OpenAI path, keep the current parser but use the same frame reader so `data:` handling is not duplicated.
+- Add a `streamChat` test that mocks `fetch` with an Anthropic SSE body and asserts text, thinking, tool-call deltas, usage, and done. Keep the existing parser unit tests.
 
-### 14H — TS↔Rust Type Alignment via Codegen (long-term)
-- [x] **Add `ts-rs` dev-dependency**: Generate `src/lib/types-generated/*.ts` from `#[derive(TS)]` annotations on Rust types. ([`Implementation_Phase14H_TsRustTypeAlignment.md`](../archive/Implementation_Phase14H_TsRustTypeAlignment.md))
-- [x] **Annotate all wire types**: `Session`, `Message`, `MessageSegment`, `ContentPart`, `SessionHeader`, `ProviderConfig`, `AppConfig`, `MemoryItem`, `ScanResult`, `SafetyMode`, `ToolDefinition`, `ToolCall`, `ToolResult`, `ModelCatalog`, `TextbookMetadata`, etc. ([`Implementation_Phase14H_TsRustTypeAlignment.md`](../archive/Implementation_Phase14H_TsRustTypeAlignment.md))
-- [x] **CI `git diff` check** fails the build if generated files are out of date. ([`Implementation_Phase14H_TsRustTypeAlignment.md`](../archive/Implementation_Phase14H_TsRustTypeAlignment.md))
-- [x] **Remove duplicate `MemoryItem` from `src/lib/memorySafety.ts:79`**: Re-export the generated one. ([`Implementation_Phase14H_TsRustTypeAlignment.md`](../archive/Implementation_Phase14H_TsRustTypeAlignment.md))
+**Acceptance.** A direct Anthropic provider streams text/thinking/tool calls identically to the OpenAI path under mocked responses; the current OpenAI tests still pass.
 
----
+### 19F — Atomic writes and visible corruption (P1/P2)
 
-## Phase 15 — Component Health + Wire Protocol + Multi-Vault
+**Failure.** Project/config writes can truncate on crash, and parse failures are silently converted into missing data or defaults.
 
-> All items depend on Phase 14 being complete. Each gets its own implementation doc (see links).
+- `src-tauri/src/services/project.rs:98-103` writes `projects/<id>.json` with a plain `fs::write`; `list_dir` at `:118-127` silently skips any file that fails to parse. A partial project write makes the project disappear from the UI while its sessions remain on disk.
+- `src-tauri/src/services/config.rs:247-252` writes `models.json` directly; on parse error it overwrites the file with defaults (`:236-243`), silently discarding stored provider API keys. `config.json` has a backup path (`:264-273`) but still uses a direct write at `:277-282`.
+- `ProblemBankService::save_attempt` also uses a direct write and has no corruption policy.
 
+**Fix.**
 
-### 15A — Component Decomposition
-- [x] **Split `ChatMessage.tsx` (386L)** → `UserBubble`, `AssistantBubble`, `ToolResultBubble`, `MessageSegments`, `VaultChips`, `QuickSavePopover`, `StreamingMessage`. ([`Implementation_Phase15A_ComponentDecomposition.md`](../archive/Implementation_Phase15A_ComponentDecomposition.md))
-- [x] **Split `Sidebar.tsx` (585L)** → `ProjectSection`, `ProjectRow`, `SessionList`, `SessionRow`, `ProjectMenu`, `ArchivalToggle`. ([`Implementation_Phase15A_ComponentDecomposition.md`](../archive/Implementation_Phase15A_ComponentDecomposition.md))
-- [x] **Split `ProjectSettingsPanel.tsx` (748L)** → `VaultSettingsTab`, `ModelSettingsTab`, `LaTeXSettingsTab`, `TextbookTab`, `AdvancedTab`. ([`Implementation_Phase15A_ComponentDecomposition.md`](../archive/Implementation_Phase15A_ComponentDecomposition.md))
-- [x] **Split `PdfViewer.tsx` (903L)** → `PdfPageCanvas`, `usePdfRenderer`, `usePdfRegionSelect`, `useTextbookIndexer`, `PdfNavigationBar`, `PdfRegionHighlight`. ([`Implementation_Phase15A_ComponentDecomposition.md`](../archive/Implementation_Phase15A_ComponentDecomposition.md))
+- Add one shared atomic-write helper (temp file in the same directory, write, `sync_all`, rename) and use it for projects, config/models, attempts, and any legacy writes that survive 19H.
+- Do not silently skip corrupt project JSON. Return a typed error containing the path, or collect corrupt-file warnings and surface them in the UI. At minimum, never turn a parse failure into “no projects.”
+- Before replacing a corrupt `models.json`, copy it to `models.json.bak` and keep the keys recoverable; log the path. Prefer returning a recoverable error over silently resetting to defaults.
+- Add tests: malformed project JSON is reported (not omitted); malformed `models.json` produces a backup and preserves the original bytes; the atomic helper leaves the old file intact when the write is interrupted.
 
-### 15B — Discriminated-Union Stream State
-- [x] **`phase: TurnPhase` discriminated union** replaces parallel streaming fields (`streaming`, `abortController`, `streamedText`, `streamedThinking`, `streamSegments`) in `useChatStore` with one authoritative turn state object. ([`Implementation_Phase15B_DiscriminatedUnionStreamState.md`](../archive/Implementation_Phase15B_DiscriminatedUnionStreamState.md))
-- [x] **Phase transition map**: `idle → preparing → streaming → finishing → idle` with explicit `aborted`/`errored` terminal states before cleanup. ([`Implementation_Phase15B_DiscriminatedUnionStreamState.md`](../archive/Implementation_Phase15B_DiscriminatedUnionStreamState.md))
-- [x] **Selector-based UI reads**: `isTurnActive`, `isStreaming`, `currentAbortController`, `latestText`, `latestThinking`, `currentTurnError`. ([`Implementation_Phase15B_DiscriminatedUnionStreamState.md`](../archive/Implementation_Phase15B_DiscriminatedUnionStreamState.md))
-- [x] **Keep `visionWarning` separate from turn FSM** (toast-level UI concern; no behavior change). ([`Implementation_Phase15B_DiscriminatedUnionStreamState.md`](../archive/Implementation_Phase15B_DiscriminatedUnionStreamState.md))
+**Acceptance.** A crash or corrupt JSON cannot silently delete a project or stored API keys; failures are visible and recoverable.
 
-### 15C — Anthropic Wire-Protocol Support
-- [x] **Wire-variant routing by provider**: keep OpenRouter on OpenAI-compatible parsing (even for Claude models), route only native Anthropic providers to Anthropic-native request/parser paths. ([`Implementation_Phase15C_AnthropicWireProtocol.md`](../archive/Implementation_Phase15C_AnthropicWireProtocol.md))
-- [x] **Split request builders + SSE frame parsers**: OpenAI-compatible path unchanged; Anthropic-native path handles `/v1/messages`, Anthropic headers, and full-frame SSE parsing. ([`Implementation_Phase15C_AnthropicWireProtocol.md`](../archive/Implementation_Phase15C_AnthropicWireProtocol.md))
-- [x] **Anthropic tool/thinking mapping with stable IDs**: map thinking deltas and tool-use JSON deltas into existing `StreamChunk` shape used by `assembleToolCalls()`. ([`Implementation_Phase15C_AnthropicWireProtocol.md`](../archive/Implementation_Phase15C_AnthropicWireProtocol.md))
-- [x] **Parser parity tests**: Anthropic fixtures + OpenAI/OpenRouter regression fixtures to prevent cross-provider breakage. ([`Implementation_Phase15C_AnthropicWireProtocol.md`](../archive/Implementation_Phase15C_AnthropicWireProtocol.md))
+### 19G — Rename only the active session (P2)
 
-### 15D — Turn Orchestrator E2E Tests
-- [x] **Contract fixture suite** (8 scenarios): text-only, single tool, multi-tool, abort pre-stream, abort mid-stream, error pre-stream, error mid-stream, max-tool-rounds. ([`Implementation_Phase15D_TurnOrchestratorE2ETests.md`](../archive/Implementation_Phase15D_TurnOrchestratorE2ETests.md))
-- [x] **Deterministic helper utilities**: chunk generators + tool-call delta factories for scripted `streamChat` rounds (no live network). ([`Implementation_Phase15D_TurnOrchestratorE2ETests.md`](../archive/Implementation_Phase15D_TurnOrchestratorE2ETests.md))
-- [x] **Assert against current `runTurn()` contract**: event-kind order for success paths; thrown behavior for abort/error paths. ([`Implementation_Phase15D_TurnOrchestratorE2ETests.md`](../archive/Implementation_Phase15D_TurnOrchestratorE2ETests.md))
+**Failure.** Renaming a non-open session replaces the active chat.
 
-### 15E — Multi-Vault Support
-- [x] **`vault_path` → `vaults: VaultRef[]` + `active_vault_id`** in `MathProject`, with load-time migration invariants and schema versioning. ([`Implementation_Phase15E_MultiVaultSupport.md`](../archive/Implementation_Phase15E_MultiVaultSupport.md))
-- [x] **`VaultRef` + `VaultKind` model**: `id`, `name`, `path`, `kind` (`Synapse|Legacy|Classroom`), `read_only`, `position`. ([`Implementation_Phase15E_MultiVaultSupport.md`](../archive/Implementation_Phase15E_MultiVaultSupport.md))
-- [x] **5 new Rust commands**: `update_project_vaults`, `set_active_vault`, `add_vault`, `remove_vault`, `rename_vault`. ([`Implementation_Phase15E_MultiVaultSupport.md`](../archive/Implementation_Phase15E_MultiVaultSupport.md))
-- [x] **Active-vault backend routing + Synapse lifecycle rules**: `setCurrentProject` resolves vault path from `active_vault_id`; `setActiveVault`/`addVault`/`removeVault` each trigger Synapse restart; `startSynapse()` uses resolved active vault path.
-- [x] **`VaultSwitcher` UI + read-only classroom behavior**: Shows all vaults, highlights active, supports add/remove/switch with kind badges and read-only lock indicators.
+- `src/stores/chatStore.ts:612-616` unconditionally sets `currentSession: updated`, unlike `archiveSession`, `deleteSession`, and `purgeSession`.
+- `src/pages/SessionManagerPage.tsx:140-145` can rename any selected row, independent of the active session. The result is session B as `currentSession` while `model`, `provider`, `currentProject`, and `last_session.json` still describe A.
 
-### 15F — Auto-Generate `src/lib/api/*` Wrappers *(stretch goal)*
-- [x] **Codegen from Rust commands**: Parse `lib.rs` for `#[tauri::command]` attrs → generate typed TS wrappers. ([`Implementation_Phase14A_TypedTauriApiClient.md`](../archive/Implementation_Phase14A_TypedTauriApiClient.md))
-- [x] **Inventory verified**: 76 Rust commands → 76 typed TS wrappers with `@command` annotations across 10 API modules, verified by `check-api-commands.mjs` prebuild step. ([`Implementation_Phase14A_TypedTauriApiClient.md`](../archive/Implementation_Phase14A_TypedTauriApiClient.md))
+**Fix.** Guard the update with `currentSession?.header.id === sessionId`; always refresh the session list. Add a store test that renames B while A is current and asserts A remains current with its model/provider.
+
+**Acceptance.** Renaming a non-current session updates the list only; renaming the current session updates the header in place.
+
+### 19H — Consolidate session lifecycle and persistence (P2, structural)
+
+**Failure.** Session creation, project synchronization, model/provider resolution, and hint generation are duplicated with small divergences. The service-layer migration is still pending, so session/project logic has two implementations.
+
+- `chatStore.newSession` (`:184-212`) and the lazy create in `sendMessage` (`:257-279`) build the same header/persist sequence with different project fallbacks.
+- `restoreLastSession` (`:137-162`) and `openSession` (`:165-182`) duplicate the project-sync block.
+- Model/provider resolution appears in `AssistantBubble.tsx:109-114`, `ProofCritiquePanel.tsx:154-157`, `PracticePage.tsx:205-209`, and `chatStore.ts:185-187`/`:259-261`.
+- Hint generation/outcome handling is duplicated between `AssistantBubble` and `PracticePage`.
+- Rust still has two persistence stacks: `services/session.rs` appends with `sync_all` (`:380-407`), while legacy `session.rs` appends without it (`:207-229`); `ProjectService::delete_cascade` still calls `crate::session::delete_sessions_for_project` (`services/project.rs:251-265`). [`Implementation_ServiceLayerCompletion.md`](../Implementation_ServiceLayerCompletion.md) already plans the cleanup.
+
+**Fix.**
+
+- Execute [`Implementation_ServiceLayerCompletion.md`](../Implementation_ServiceLayerCompletion.md) steps 1–3 and 5: delete dead `config.rs`, `images.rs`, `problem_bank.rs`; move `delete_sessions_for_project` and the wrap-up session read into `SessionService`; route the five direct `crate::project::*` commands and `tools/textbook_search.rs` through the project service. Then remove `crate::session::*` / `crate::project::*` cross-layer calls.
+- Extract `resolveModelProvider()`, `ensureSession(projectId?)`, and `applySession()` in the chat store; use them from both normal send and restore/open paths.
+- Extract a `useHintLadder` hook for generate/update/outcome so `AssistantBubble` and `PracticePage` stop carrying separate copies.
+- Break `PracticePage` into a picker hook, a countdown-timer hook, and an attempt-recording hook; keep the JSX as composition.
+
+**Acceptance.** One session append implementation; no `crate::session::*` or `crate::project::*` references outside the replacement module; a rename test and a session-creation test cover the shared helpers; `PracticePage` behavior is unchanged.
+
+### 19I — Strengthen command-contract guards (P2)
+
+**Failure.** The build checks verify presence, not correctness, so wrapper drift ships.
+
+- `scripts/check-api-commands.mjs` only compares `#[tauri::command]` function names with `@command:` annotations. It reports 77/77 while `download_free_textbook` and `derive_textbook_id` have wrong argument keys.
+- `scripts/check-ts-types.mjs` only checks that generated files exist and contain the ts-rs header; it does not check freshness or that any source imports them. `src/lib/types-generated/` is unused, and `src/lib/types.ts` is the hand-maintained duplicate that diverges (custom segments, `flags` value type, `hints_used`/`solved` missing from the generated `SessionHeader`).
+- `src/lib/api/models.ts` and `unknown.ts` are unused generated wrappers with incorrect `void` return types; `src/lib/tauri.ts` is unused.
+
+**Fix.**
+
+- Add a command-shape check that compares each wrapper's argument keys and result type against the Rust command signature (or generate the wrappers from a single manifest). At minimum add explicit contract tests for the non-obvious commands: `download_free_textbook`, `derive_textbook_id`, `save_problem_attempt_note`, `get_attempt_stats`, and the five vault mutators.
+- Either import the ts-rs generated types everywhere and delete the hand-written duplicates, or delete `types-generated/` and stop advertising it as the contract. If keeping ts-rs, run generation in CI and fail on a diff.
+- Remove `Models`/`Unknown`/`lib/tauri.ts` or wire and type them correctly; do not leave dead wrappers that look authoritative.
+
+**Acceptance.** Renaming `pdf_path` in Rust without updating the wrapper fails a check; omitting `projectId` from the download wrapper fails; generated types are either consumed or absent.
+
+### 19J — Cleanup after the fixes (P3)
+
+- [ ] Remove the unused exact-duplicate CSS copies `src/components/ChatMessage.module.css` and `src/components/Sidebar.module.css` (771 lines; the subdirectory copies are the ones imported).
+- [ ] Remove `src/lib/renderMath.ts`, `src/lib/tauri.ts`, and `src/lib/types-generated/` if 19I deletes or replaces them; remove the dead `models`/`unknown` API wrappers.
+- [ ] Delete the dead legacy `config.rs`, `images.rs`, and `problem_bank.rs` as part of 19H; do not keep `#![allow(dead_code)]` as a permanent state.
+- [ ] Do not fold the inline-style migration into this phase. `scripts/check-inline-styles.mjs` reports 346 large inline style objects in 74 JSX files; that is real UI debt but not a correctness issue.
 
 ---
 
-## 🔭 Future Architecture (Phase 17+)
+## 2. Next — Phase 17: pedagogical guardrails
 
-Post-Phase-16 opportunities. No committed Phase 17 implementation docs yet; each item should get its own plan when prioritized.
+Evidence-driven changes grounded in the 2024–2026 literature on AI in education. The central finding: unguarded AI access degrades learning — students complete tasks faster but perform worse without the tool, and don't perceive the decline ([Bastani et al., 2025](https://www.pnas.org/doi/10.1073/pnas.2422633122); [Lehmann et al., 2024](https://arxiv.org/abs/2409.09047); [Stanford SCALE, 2026](https://scale.stanford.edu/sites/default/files/The%20Evidence%20Base%20on%20AI%20in%20K-12%20Report.pdf)). The difference between harmful and helpful AI tutoring is design — guardrails that scaffold rather than substitute.
 
-- [ ] **Finish the Rust service-layer migration** — remove or consolidate the legacy flat modules that coexist with `services/` (session logic is duplicated; several services are thin wrappers; three legacy modules are dead). Not an emergency. Plan: [`Implementation_ServiceLayerCompletion.md`](../Implementation_ServiceLayerCompletion.md).
-- [ ] **Code-generated `invoke_handler!` surface**: Specta supports this; ts-rs does not. Worth considering if/when the command surface grows.
-- [ ] **Store/library revisit (only if warranted by data)**: Zustand replacement is not currently planned; revisit only if post-15 evidence shows issues beyond state shape/responsibility.
+> **Research basis:** the full review lives outside the repo (`~/Dropbox/eapsoftware-research/MathMate/pedagogical-research/AI-LLMs-Education-Research-Review.md`). Summary: README § Pedagogical Foundation.
+>
+> **December 2026 update:** [`AI_Education_Research_Update_2026-12.md`](AI_Education_Research_Update_2026-12.md) adds math-specific stratified meta-analytic, classroom-trial, answer-leakage, engagement, and teacher-mediation evidence. Key implications for 17B–17E: enforce hint ceilings and answer-withholding outside the prompt, target misconceptions, make unassisted/proctored/delayed checks the primary outcome, and avoid measuring platform mastery or preference as learning.
 
----
+**Status:** 17A shipped; 17B–17E open. No implementation docs were ever written for these (the links the previous roadmap carried pointed at files that do not exist) — write one before starting an item.
 
----
+### 17A — Default system prompt guardrails
 
-## Phase 16 — Competitive Math Support
-
-Support for students preparing for olympiad-level competitions (AMC → AIME → USAMO/IMO, Putnam, etc.). Introduces a new olympiad-coach tutor style, hint-ladder UI, problem bank, dedicated free resource catalog entries, and structured proof critique.
-
-> **Research basis:** LLMs are unreliable for olympiad-level *proof generation* (<5% on USAMO 2025 for most models; Gemini 2.5 Pro ~25%). Proof *critique* is more tractable but requires explicit reliability framing. Hint ladder and problem bank are the highest-integrity features. See [`Implementation_CompetitiveMath_Phase4_ProofCritique.md`](../archive/Implementation_CompetitiveMath_Phase4_ProofCritique.md) for full reliability notes.
-
-### 16A — Hint Ladder & Olympiad Coach Mode
-- [x] **Olympiad Coach tutor style**: new system prompt profile; watches the student think, asks diagnostic questions, does not give solutions unprompted ([`Implementation_CompetitiveMath_Phase1_HintLadder.md`](../archive/Implementation_CompetitiveMath_Phase1_HintLadder.md))
-- [x] **Hint ladder widget**: sequenced pull-on-demand hints (H1 meta-strategy → H2 structural → H3 key insight → solution sketch); student must log attempt before H1 unlocks ([`Implementation_CompetitiveMath_Phase1_HintLadder.md`](../archive/Implementation_CompetitiveMath_Phase1_HintLadder.md))
-- [x] **`/problem` slash command**: opens hint ladder from a pasted problem statement ([`Implementation_CompetitiveMath_Phase1_HintLadder.md`](../archive/Implementation_CompetitiveMath_Phase1_HintLadder.md))
-- [x] **Session outcome tracking**: `hints_used`, `solved`, `elapsed_seconds` stored in session header ([`Implementation_CompetitiveMath_Phase1_HintLadder.md`](../archive/Implementation_CompetitiveMath_Phase1_HintLadder.md))
-
-### 16B — Problem Bank & Practice Sessions
-- [x] **Bundled problem bank** (~60 curated public-domain problems: IMO, USAMO, AIME, AMC, Putnam) shipped as `resources/problem-bank.json` ([`Implementation_CompetitiveMath_Phase2_ProblemBank.md`](../archive/Implementation_CompetitiveMath_Phase2_ProblemBank.md))
-- [x] **Practice session flow**: problem picker (topic/difficulty/source filters + random), optional countdown timer, hint ladder integration, outcome recording ([`Implementation_CompetitiveMath_Phase2_ProblemBank.md`](../archive/Implementation_CompetitiveMath_Phase2_ProblemBank.md))
-- [x] **Problem log & Overview stats card**: attempt history filterable by topic/outcome; competition prep stats on Overview page ([`Implementation_CompetitiveMath_Phase2_ProblemBank.md`](../archive/Implementation_CompetitiveMath_Phase2_ProblemBank.md))
-- [x] **Vault integration**: completed attempts generate structured vault notes (problem statement, approach, what I learned) ([`Implementation_CompetitiveMath_Phase2_ProblemBank.md`](../archive/Implementation_CompetitiveMath_Phase2_ProblemBank.md))
-
-### 16C — Competition Resource Catalog
-- [x] **10 Evan Chen resources added** to free textbook catalog (Napkin, OTIS Excerpts, Barycentric Coordinates, Complex Numbers, Inequalities, Functional Equations, Number Theory, Probabilistic Method, Monsters, Olympiad Syllabus) — all CC-BY-SA 4.0 ([`Implementation_CompetitiveMath_Phase3_Catalog.md`](../archive/Implementation_CompetitiveMath_Phase3_Catalog.md))
-- [x] **New olympiad subject tags** (`olympiad-general`, `-geometry`, `-algebra`, `-number-theory`, `-combinatorics`) with dedicated filter group in catalog UI ([`Implementation_CompetitiveMath_Phase3_Catalog.md`](../archive/Implementation_CompetitiveMath_Phase3_Catalog.md))
-- [x] **Project wizard integration**: selecting an olympiad-tagged resource auto-suggests Olympiad Coach tutor style ([`Implementation_CompetitiveMath_Phase3_Catalog.md`](../archive/Implementation_CompetitiveMath_Phase3_Catalog.md))
-
-### 16D — Proof Critique
-- [x] **`/critique` slash command + proof submission panel**: structured form with problem context, proof textarea, feedback focus selector ([`Implementation_CompetitiveMath_Phase4_ProofCritique.md`](../archive/Implementation_CompetitiveMath_Phase4_ProofCritique.md))
-- [x] **Structured critique card**: traffic-light rendering (🔴 logic gaps / 🟡 double-check / 🟢 style); always shows reliability disclaimer ([`Implementation_CompetitiveMath_Phase4_ProofCritique.md`](../archive/Implementation_CompetitiveMath_Phase4_ProofCritique.md))
-- [x] **Model recommendation nudge**: if not on Gemini 2.5 Pro, surface a switch suggestion in the submission panel ([`Implementation_CompetitiveMath_Phase4_ProofCritique.md`](../archive/Implementation_CompetitiveMath_Phase4_ProofCritique.md))
-- [x] **Practice session integration**: "Critique my proof" offered after practice session outcome recording ([`Implementation_CompetitiveMath_Phase4_ProofCritique.md`](../archive/Implementation_CompetitiveMath_Phase4_ProofCritique.md))
-- [x] **Segment persistence**: critique card persists in session timeline via `proof-critique` segment type; survives session refresh
-
-### 16E — Lean Formal Verification *(future / stretch)*
-- [ ] **LLM → Lean 4 translation pipeline**: informal proof → Lean 4 via DeepSeek-Prover or similar → type-check locally; cannot produce false positives ([`Implementation_CompetitiveMath_Phase4_ProofCritique.md`](../archive/Implementation_CompetitiveMath_Phase4_ProofCritique.md))
-- [ ] Prerequisites: affordable Lean translation model, local Lean 4 subprocess, user education on formal proof style
-
-
----
-
-## Phase 17 — Pedagogical Guardrails
-
-Evidence-driven changes grounded in the 2024–2026 pedagogical research literature on AI in education. The central finding: unguarded AI access degrades learning — students complete tasks faster but perform worse without the tool, and don't perceive the decline ([Bastani et al., 2025](https://www.pnas.org/doi/10.1073/pnas.2422633122); [Lehmann et al., 2024](https://arxiv.org/abs/2409.09047); [Stanford SCALE, 2026](https://scale.stanford.edu/sites/default/files/The%20Evidence%20Base%20on%20AI%20in%20K-12%20Report.pdf)). The difference between harmful and helpful AI tutoring is design — guardrails that scaffold rather than substitute.
-
-> **Research basis:** Full review at `~/Dropbox/eapsoftware-research/MathMate/pedagogical-research/AI-LLMs-Education-Research-Review.md`. See also README § Pedagogical Foundation.
-
-### 17A — Default System Prompt Guardrails
-
-The main chat system prompt (`turn/prompt.ts`, `chatStore.ts`) now includes pedagogical guardrails that make the default path scaffold rather than substitute. Previously said only "Answer as a clear math tutor" — functionally equivalent to Bastani et al.'s harmful GPT Base arm.
-
-- [x] **Pedagogical instructions in `SYSTEM_INSTRUCTIONS`**: Added a `## Pedagogical approach` section directing the AI to (1) ask what the student has tried before helping, (2) prefer guiding questions over direct answers, (3) provide the next step rather than the full solution, (4) explain *why* a step works, not just *what* to do, (5) show each step explicitly and flag uncertainty, (6) answer conceptual questions directly (complement, not substitution). Applied to both `turn/prompt.ts` and the live copy in `chatStore.ts`.
-- [ ] **Attempt-aware response calibration**: When the system prompt or context indicates the student has already attempted the problem (hint ladder, practice session), provide more direct help; when no attempt is present, scaffold first. ([`Implementation_Phase17_SystemPromptGuardrails.md`](../archive/Implementation_Phase17_SystemPromptGuardrails.md))
-- [ ] **Guardrail A/B test harness**: Structured comparison of guarded vs. unguarded responses on a fixed problem set, measuring response type (full solution vs. hint/guide) and step visibility. ([`Implementation_Phase17_SystemPromptGuardrails.md`](../archive/Implementation_Phase17_SystemPromptGuardrails.md))
+- [x] **Pedagogical instructions in `SYSTEM_INSTRUCTIONS`** (`lib/turn/prompt.ts`): ask what the student has tried, prefer guiding questions, give the next step rather than the full solution, explain *why* a step works, show steps explicitly and flag uncertainty, answer conceptual questions directly. Before this the prompt said only "Answer as a clear math tutor" — functionally the harmful GPT Base arm in Bastani et al.
+- [ ] **Attempt-aware response calibration**: when context shows the student has already attempted the problem (hint ladder, practice session), give more direct help; otherwise scaffold first.
+- [ ] **Guardrail A/B test harness**: guarded vs. unguarded responses on a fixed problem set, measuring response type (full solution vs. hint/guide), step visibility, and performance on an unassisted follow-up check.
 
 **Research support:** Bastani et al. — guardrails that avoid giving answers "essentially eradicated" the crutch effect. Kakarla et al. — tutors should guide, not correct. Favero et al. — "intentional, transparent, and critically informed use" empowers rather than diminishes.
 
-### 17B — Hint Ladder as Default for Problem-Solving
+### 17B — Hint ladder as the default for problem-solving
 
-The hint ladder is currently opt-in (`/problem` command or `<mathmate-quiz>` tag). The research says the default mode of use matters most — make scaffolded problem-solving the path of least resistance.
+The hint ladder is opt-in (`/problem` or `<mathmate-quiz>`). The research says the default mode of use matters most, and prompt-only redirects are not a reliable enforcement mechanism.
 
-- [ ] **Problem detection + hint-ladder redirect**: When the AI detects a problem-solving request (a pasted problem, a "solve this" prompt), offer the hint ladder rather than a full solution. Soft redirect via system prompt instruction — not a hard gate. ([`Implementation_Phase17_HintLadderDefault.md`](../archive/Implementation_Phase17_HintLadderDefault.md))
-- [ ] **"Walk me through it" UI affordance**: Button in the chat input area that switches the next turn into hint-ladder mode for any problem the student pastes. ([`Implementation_Phase17_HintLadderDefault.md`](../archive/Implementation_Phase17_HintLadderDefault.md))
-- [ ] **Graduated hint withdrawal**: For repeat problems on the same topic, reduce hint verbosity based on prior mastery (depends on 17C). ([`Implementation_Phase17_HintLadderDefault.md`](../archive/Implementation_Phase17_HintLadderDefault.md))
+- [ ] **Problem detection + hint-ladder redirect**: when the AI detects a problem-solving request, offer the hint ladder rather than a full solution. Soft redirect via system prompt — not a hard gate.
+- [ ] **"Walk me through it" UI affordance**: a chat-input button that switches the next turn into hint-ladder mode for a pasted problem.
+- [ ] **Graduated hint withdrawal**: reduce hint verbosity on repeat topics as mastery rises (needs 17C).
+- [ ] **Enforced per-turn help ceiling**: compute the maximum permitted hint rung in a non-LLM policy core from trusted state only (attempt status, hint-ladder rung, mastery/check-in mode). Prompt-only guardrails leak under adversarial pressure (up to 70–83% in ACL 2026); the ceiling must not be raisable by student text.
+- [ ] **Embedded post-mistake support**: surface graduated hints automatically after a wrong practice/quiz attempt instead of requiring the student to open the chat. Khanmigo was messaged in only 17% of mistake sessions; NUMI's embedded post-mistake walkthroughs improved recovery.
+- [ ] **Over-blocking budget**: measure refusal/revise rates; prefer revise over block, and keep help available. Students route around excessive guardrail friction (optional-guardrail evidence; Pisan 2026).
 
-**Research support:** Bastani et al. — the default mode of use is what determines harm. Lehmann et al. — substitution (giving solutions) is the harmful mode; complement (explaining/hinting) is the beneficial mode. Stadler et al. — "easier doesn't mean better."
+**Research support:** Bastani et al. — the default mode of use determines harm. Lehmann et al. — substitution is the harmful mode, complement the beneficial one. Stadler et al. — "easier doesn't mean better." Kuznetsov (Nov 2026 preprint) — passive hint guardrails blocked harm without transfer; productive-friction architectures did better. ACL 2026 — prompt-only withholding fails under adversarial students. Khanmigo two-year and NUMI trials (2026) — engagement/embedded structure are the bottleneck. SCALE Nov 2026 — proactive/attempt-first timing evidence is mixed; test rather than assume.
 
-### 17C — Mastery Tracking & Adaptive Scaffolding
+### 17C — Mastery tracking & adaptive scaffolding
 
-The memory DB (`memory.rs`) stores arbitrary text memories with FTS5 search and a flat `learner_profile` key-value table. It does not track per-topic mastery or struggle history. Add structured mastery tracking to enable adaptive scaffolding and surface the perception gap.
+`memory.rs` stores arbitrary text memories with FTS5 search and a flat `learner_profile` key-value table; it tracks no per-topic mastery or struggle history.
 
-- [ ] **Mastery table schema**: Add `mastery(topic TEXT, level REAL, last_assessed TEXT, attempts INTEGER, hints_needed INTEGER)` to the memory DB; migrate existing schema idempotently. ([`Implementation_Phase17_MasteryTracking.md`](../archive/Implementation_Phase17_MasteryTracking.md))
-- [ ] **Post-session mastery evaluation**: Extend `wrapup.rs` to score concepts from the session transcript and write back to the mastery table; upgrade the study log with mastery deltas. ([`Implementation_Phase17_MasteryTracking.md`](../archive/Implementation_Phase17_MasteryTracking.md))
-- [ ] **Adaptive hint ladder difficulty**: Feed mastery scores into the hint generation prompt — more scaffolding for low-mastery topics, less for mastered ones. ([`Implementation_Phase17_MasteryTracking.md`](../archive/Implementation_Phase17_MasteryTracking.md))
-- [ ] **Spaced repetition of helped problems**: Re-surface problems the student previously needed hints on, at increasing intervals (SM-2 or similar). Depends on the existing spaced-repetition roadmap item (Phase 11, Priority 5). ([`Implementation_Phase17_MasteryTracking.md`](../archive/Implementation_Phase17_MasteryTracking.md))
+- [ ] **Mastery evidence schema**: follow ADR-0001 — store per-concept evidence and attempts (including hints needed, unassisted/delayed outcomes) rather than a stored mastery scalar; derive mastery on read and label any UI summary as a derived summary. See 18C for the scoring policy.
+- [ ] **Post-session mastery evaluation**: extend `wrapup.rs` to score concepts from the transcript and append evidence rows to the concept ledger; derive mastery deltas for the study log rather than writing a stored scalar.
+- [ ] **Adaptive hint ladder difficulty**: feed mastery scores into hint generation — more scaffolding for weak topics, less for mastered ones.
+- [ ] **Spaced repetition of helped problems**: re-surface problems the student previously needed hints on, at increasing intervals (SM-2). Shares its scheduler with §5 flashcards and 18B.
+- [ ] **Separate platform mastery from durable mastery**: do not treat a 3-correct-in-a-row streak or assisted accuracy as mastery. Derive mastery from evidence including delayed/unassisted outcomes (ADR-0001). NUMI (2026) found mastery streaks raised platform success but not delayed learning.
+- [ ] **Misconception-targeted hint generation**: use the specific wrong answer/misconception, prior-failure streak, and partial-understanding-vs-slip signal to select hints. LLM hints improved next-attempt correction (OR 1.15) and the next unassisted problem (OR 1.07) for low-prior-knowledge students and matched teacher-written hints (Worden et al., 21,692-student RCT, Dec 2026).
+- [ ] **Adapt support level, not just task difficulty**: vary scaffolding/guidance before changing item difficulty. Isolated difficulty adaptation showed no benefit in a grade-2 field experiment (Sibley 2026); adaptive support for weaker learners is the better hypothesis to test.
 
-**Research support:** Bastani et al. — low prior knowledge students are most at risk; adaptive scaffolding provides more structure for beginners. Lehmann et al. — AI widened achievement gaps for low prior knowledge. Stanford SCALE — "gains weaken or disappear when AI access is removed"; spaced repetition targets transfer.
+**Research support:** Bastani et al. — low prior knowledge students are most at risk. Lehmann et al. — AI widened achievement gaps for low prior knowledge. Stanford SCALE — "gains weaken or disappear when AI access is removed." Kuznetsov (2026 preprint) — productive-friction architectures (unaided mastery gating, teachable agents, Socratic Pólya scaffolding, human oversight) produced durable gains; passive hint guardrails did not. Worden et al. (Dec 2026) — misconception-targeted hints help the lowest-prior-knowledge students most. Sibley et al. (2026) — task-difficulty adaptation alone was null; support adaptation remains to test.
 
-### 17D — Unassisted Check-Ins
+### 17D — Unassisted check-ins
 
-The perception gap (Bastani et al., Yu et al.) is one of the most dangerous findings: students don't know they're learning less. Periodic no-AI practice sessions would surface the gap between assisted and unassisted performance.
+The perception gap (Bastani et al., Yu et al.) is the most dangerous finding: students don't know they're learning less.
 
-- [ ] **"Practice without hints" mode**: Quiz/practice session where the hint ladder is disabled and the AI only verifies correctness after submission. Uses the existing quiz + problem bank infrastructure. ([`Implementation_Phase17_UnassessedCheckins.md`](../archive/Implementation_Phase17_UnassessedCheckins.md))
-- [ ] **Assisted vs. unassisted performance dashboard**: Track and display both "with AI" and "without AI" performance per topic, so students can see where their unassisted ability is lagging. Depends on 17C mastery tracking. ([`Implementation_Phase17_UnassessedCheckins.md`](../archive/Implementation_Phase17_UnassessedCheckins.md))
-- [ ] **Perception-gap nudge**: After a practice session, if unassisted performance is significantly below assisted performance on the same topic, surface a gentle prompt to practice that topic without hints. ([`Implementation_Phase17_UnassessedCheckins.md`](../archive/Implementation_Phase17_UnassessedCheckins.md))
+- [ ] **"Practice without hints" mode**: quiz/practice session with the hint ladder disabled; the AI verifies only after submission. Reuses quiz + problem bank.
+- [ ] **Assisted vs. unassisted dashboard**: track and display both per topic (needs 17C).
+- [ ] **Perception-gap nudge**: after a session, if unassisted performance trails assisted on the same topic, prompt the student to practise that topic without hints.
+- [ ] **No-AI/proctored and delayed checks as the primary outcome**: use closed-resource and delayed items, and report assisted vs unassisted correctness, time-on-task, and mental effort. Live-tool math gains shrink to null on explicit closed-resource exams (Kuznetsov 2026 preprint), and ALEKS data showed proctored retention odds falling ~25% while non-proctored assessment rose (Rismanchian 2026).
+- [ ] **Prediction/calibration before check-in**: ask the student to predict their unassisted score before a retrieval/proctored check, then show the gap. Addresses the speedup illusion and is an untested hypothesis from the math scoping review (Haidar & Sari 2026).
+- [ ] **Plan-before-AI and accuracy-graded verification**: test a short planning prompt before the first AI query, and grade verification of AI output for *accuracy* rather than completion. Students are often wrong when judging correctness; both are low-cost hypotheses from the math scoping review.
+- [ ] **Do not use platform mastery or student preference as the learning metric**: NBER mastery streaks did not improve delayed learning; students preferred directive AI roles that produced weaker mathematical modelling performance (Zhu et al. 2026); student satisfaction and mental effort can improve while metacognition/transfer stagnates (Çetin Dec 2026 umbrella review).
 
-**Research support:** Bastani et al. — students were "overly optimistic" about how much they'd learned; the perception gap is invisible. Yu et al. — the "speedup illusion" creates a false sense of productivity. Stanford SCALE — "tools designed to foster independent reasoning are more likely to support durable learning."
+**Research support:** Bastani et al. — students were "overly optimistic" about how much they'd learned. Yu et al. — the "speedup illusion". Stanford SCALE — "tools designed to foster independent reasoning are more likely to support durable learning." Kuznetsov (2026 preprint) — unassisted transfer is the discriminating outcome; naive meta-analysis inflated closed-resource learning by 0.26–0.29 SD. Rismanchian et al. (2026) — 3.2M ALEKS interactions show population-level offloading after ChatGPT. Çetin (Dec 2026) — meta-analytic effects shrink when unassisted/objective/bias-adjusted measures are used.
 
-### 17E — AI Error Awareness
+### 17E — AI error awareness
 
-Bastani et al. found GPT-4 made errors 49% of the time on math problems. The visible reasoning traces help — students *can* check each step — but there's no mechanism to flag potential errors or encourage verification.
+Bastani et al. found GPT-4 made errors 49% of the time on math problems. Visible reasoning helps, but nothing flags a likely error or prompts verification.
 
-- [ ] **Step-by-step verification prompt**: System prompt instruction to show each step explicitly and flag uncertainty ("I'm not fully confident in this step — verify the algebra"). ([`Implementation_Phase17_ErrorAwareness.md`](../archive/Implementation_Phase17_ErrorAwareness.md))
-- [ ] **"Check my work" tool**: A tool the student can invoke that asks the AI to verify a specific step or the full solution, rather than trusting the initial output. ([`Implementation_Phase17_ErrorAwareness.md`](../archive/Implementation_Phase17_ErrorAwareness.md))
+- [ ] **Step-by-step verification prompt**: instruct the model to show each step and flag uncertainty ("I'm not fully confident in this step — verify the algebra").
+- [ ] **"Check my work" tool**: a tool the student can invoke to verify a specific step or the whole solution, rather than trusting the first output. (Overlaps §6 "Math answer quality"; build the tool once.)
+- [ ] **Deterministic answer/solution-leakage guard**: when a hint or withholding mode is active, run math-equivalence/full-solution detection on candidate output (reuse `calculate`/mathjs or a symbolic check) plus output-admission screening; treat worked-solution/textbook context as an access decision separate from permission to disclose the answer. ACL 2026 found 70–83% answer leakage under adversarial students; SocraGate (2026) and Strong Solvers (JCDL 2026) show prompt-only withholding and private-solution access are not reliable.
+- [ ] **Adversarial-student and over-help test suite**: script direct requests, emotional threat, intentional wrong answers, contextual manipulation, interpersonal influence, and request shaping; also check the over-help ladder (naming the exact bug in prose, partial code/signatures, fabricated citations). Include deterministic checks plus an LLM judge; prefer revise over block (Pisan 2026).
+- [ ] **Fallibility transparency cue (test, don't assume)**: optional "AI can make mistakes — verify the reasoning" notice. A 252-student ITS experiment (Nagashima 2026) increased help-seeking with no change in errors/time, but had no learning outcome and used hard-coded hints; A/B it with verification affordances.
 
-**Research support:** Bastani et al. — GPT-4 gave wrong answers 49% of the time; students either couldn't detect errors or didn't bother checking. Favero et al. — over-reliance leads to "cognitive atrophy" and loss of agency.
+**Research support:** Bastani et al. — students either couldn't detect errors or didn't bother checking; GPT-4 made errors in 49% of math interactions. Favero et al. — over-reliance leads to "cognitive atrophy". Eedi/DeepMind (2026) — supervised AI error rates can match human tutors, but supervision is costly. Pisan (2026) — prompt instructions are necessary but not sufficient; withhold via an external per-turn contract. Nagashima et al. (2026) — a simple fallibility warning shifts help-seeking but not yet proven to improve learning.
 
 ---
 
-## 📌 Deferred / Strategic
+## 3. Proposed — Phase 18: DeepTutor adoption candidates *(not approved)*
 
-- [ ] **MCP Implementation**: Enable `mathmate` as a server for external tools (Deferred; await ecosystem maturity)
-- [ ] **Commercialization**: Strategy roadmap details (`docs/mathmate/00_Project_Management/Commercialization_Strategy.md`)
-- [ ] **Classroom/Collab**: Multi-user teaching sessions (`docs/mathmate/Implementation_Collaboration_Classroom.md`)
+Findings from the 2026-10-31 review of [HKUDS/DeepTutor](https://github.com/HKUDS/DeepTutor) v1.7.0 (Apache-2.0). Full evidence, change sketches, and verification steps: [`DeepTutor_Adoption_Review.md`](DeepTutor_Adoption_Review.md). Each needs its own implementation doc before it enters §1. DeepTutor's platform (auth, IM partners, module wheels, Docker sandbox, RAG engines) is explicitly not adopted.
+
+**Gate:** land 19A–19F before any item here; 19G–19I before any item that touches sessions, vaults, or commands.
+
+### 18A — Durable turn journal & replay
+- [ ] **Persist in-progress turns**: add `turn_id`, `status`, `seq` to assistant turns; flush partial segments on a debounce and at tool-round boundaries; on load mark unfinished turns interrupted and offer retry. Today the assistant message is written only after completion, cancel, or error (`chatStore.ts:229-239`, `:343`), so a crash mid-stream loses the answer.
+
+### 18B — Mistake bank & daily review
+- [ ] **Persist quiz submissions**: record every `<mathmate-quiz>` answer with question id, type, correctness, hints used, and source message. Correctness is component-local today.
+- [ ] **Mistake bank**: derive wrong answers automatically; support manual add/remove and a `mastered` pause that keeps history.
+- [ ] **Review scheduler**: `review_state` + due-today queue using DeepTutor's SM-2 cold start (`Again ≈ 1d`, `Hard ×1.2`, `Good ≈ 3d`, `Easy` longer, 365-day cap, wrong objective answer forces `Again`). Shares the scheduler with §5 flashcards.
+- [ ] **Misconception-aware hint/feedback link**: store wrong-answer/distractor/misconception context and recent-attempt streak; use it to pick hints and review items. Target low-prior-knowledge and partial-understanding errors rather than generic "incorrect"; LLM hints matched teacher-written hints in a 21,692-student RCT (Worden Dec 2026). Do not optimize for immediate revision alone — feedback style can trade within-skill gains against across-skill performance (Worden AIED 2026).
+- [ ] **Idempotent submission**: key attempts so retries cannot double-count.
+
+### 18C — Mastery scoring policy
+- [ ] **Recency-weighted accuracy with confidence cap**: store per-concept attempts; score with weights `(0.5, 0.7, 0.85, 0.95, 1.0)` over the last five, capped at `0.5` after one attempt and `0.8` after two. Replaces an unguarded single `score`; computed from 17C's evidence ledger per ADR-0001; one pure function.
+- [ ] **Evidence includes unassisted and delayed outcomes**: weight/annotate mastery evidence from closed-resource, delayed, and transfer items separately from assisted practice; productive-friction architectures (unaided mastery gating, teachable agents, Socratic scaffolding, human oversight) were associated with durable gains while passive hint guardrails were not (Kuznetsov 2026 preprint). Keep the derivation auditable per ADR-0001.
+
+### 18D — Verified textbook citations
+- [ ] **Page citation contract**: return `{page, snippet, char_start, char_end}` from `search_textbook`; require page citations in `TEXTBOOK_INSTRUCTIONS`.
+- [ ] **Verified quote rendering**: check a quoted passage exists on the indexed page before rendering it as sourced; otherwise render as model text.
+- [ ] **Citation chip**: opens the Book tab at the cited page.
+- [ ] **Selection projection**: preserve math/code literals when projecting selected text, so normalization cannot erase a fabricated number.
+
+### 18E — Usage ledger
+- [ ] **Per-call accounting**: persist model, provider, prompt/completion/cache/reasoning tokens, duration, and TTFT in an `llm_calls` table under `~/.mathmate/`. Usage is parsed (`providers.ts:695-706`) but never stored; surface per-turn and per-session totals.
+- [ ] **Learning-process telemetry**: log hint tiers, guardrail revise/block events, time-on-task/mental effort, assisted vs unassisted outcomes, and augmentation-vs-automation usage signals for evaluation. Keep prompts, personal content, and attention/behavior signals out; task-level process data only (AIED 2026 privacy-boundary survey).
+
+### 18F — Per-model capability flags
+- [ ] **Capability map**: `tools`, `vision`, `reasoning`, `json` (`auto | supported | unsupported`) per model; gate tool schemas, image parts, and reasoning fields. `ProviderConfig` declares none today (`src-tauri/src/services/config.rs:22-34`).
+
+### 18G — Call-time mode gating *(pattern; only when a second tutor mode ships)*
+- [ ] **Enforce mode in the tool, not the mount**: tool schemas and the system prompt are assembled once per turn, so a mutable tutor mode must be checked when a mode-specific tool runs. Return a refusal that names the mode-switch tool.
+
+---
+
+## 4. Proposed — Phase 20: shared multiplayer sessions *(not approved)*
+
+Findings from the 2026-12-21 review of [Pi Roam](https://pi.dev/roam) and the Earendil Pi family. Full evidence, architecture, threat model, and component decisions: [`PiRoam_Adoption_Review.md`](PiRoam_Adoption_Review.md). MathMate's own local-first session/turn pipeline is kept; Pi Roam's roles/ticks, invite links, shared log/replay, and teacher approval ideas are borrowed. Pi Roam plugins, Chord/Pi Durable runtime adoption, Pi AI, and the coding-agent SDK are not adopted.
+
+**Pedagogy note (Dec 2026):** [`AI_Education_Research_Update_2026-12.md`](AI_Education_Research_Update_2026-12.md) supports structured teacher/peer mediation (Eedi/DeepMind 2026 supervised AI matched human near transfer; Sierra Leone teacher-led pair program +0.26 SD) but warns that shallow teacher-facing AI can reduce student motivation/confidence (Sungu 2026) and that AI persistence on hard problems came with higher stress than human tutoring (Cambridge/BJET 2026). Build 20B/20C as human-on-the-loop support, with session-scoped privacy and motivation/affect checks.
+
+**Gate:** land 19D, 19F, and 19H plus 18A (durable turn journal) before starting; write an implementation doc and an ADR for the room/session schema and WS protocol before any item enters §1. Each item needs acceptance tests for role enforcement, replay, and privacy.
+
+### 20A — Local read-only room
+- [ ] **Room server + guest page**: Rust axum loopback server (same token model as `book_stream.rs`) serving a separate guest web page with snapshot + live transcript replay. Host webview bridges turn events to the room server; host streams current turn state to late joiners.
+- [ ] **Author/role session model**: optional author identity and role on persisted messages plus an append-only room event log (`seq`, actor, kind, payload); legacy sessions remain valid.
+- [ ] **Invites and revocation**: role-bound random invite token with expiry and revocation, hashed at rest; join with display name; audit join/kick events; kicking closes the socket.
+
+### 20B — Interactive collaboration
+- [ ] **Participant submissions**: route guest input to the host turn runner as queued submissions with `(room_id, request_id)` idempotency; subscribe/reconnect with `since_seq`; gap detection resyncs from snapshot.
+- [ ] **Roles and capability ticks**: Viewer (read/live), Participant (+ submit), Editor (+ abort/annotate/intervene), Admin (+ invites/roles/room settings). Enforce at the server; owner-only keys, filesystem, memory, vault, and other sessions are never delegable.
+- [ ] **Tool grants**: shared rooms default to session-safe/read-only tool catalogs; write tools require explicit host permission and still pass through `PathScope`.
+- [ ] **Multi-party tutor prompt**: include a bounded, server-verified participant roster and role conduct rules in `buildSystemPrompt`; attribute streaming and persisted messages.
+- [ ] **Shared-room memory policy**: disable host memory retrieval and auto-store in shared rooms by default; optional room-scoped memory later. Never inject host private memories into a shared turn.
+- [ ] **Per-session overrides**: project defaults → session/room overrides with explicit inherit/override/disabled semantics for tutor style, model, and tool grants; owner-only settings cannot be overridden.
+- [ ] **Role-scoped process data and privacy boundaries**: expose task-level data (problem-solving steps, mistake patterns, hint use) with explicit consent; do not expose attention/behavior signals or unrelated learner profile data. The 2026 AIED survey found students accept steps/mistakes (~73–75%) but far less attention monitoring (~35%) — "help me, but don't track me."
+- [ ] **Structured peer/teacher pairing**: support driver/navigator or student+teacher roles with teacher-led consolidation; Sierra Leone's teacher-led paired Gemini program gained +0.26 SD on unaided math tests. Treat shared chat as a mediation scaffold, not automatically collaborative learning.
+
+### 20C — Teacher workflows
+- [ ] **Interventions**: Editor annotation, hint-ladder request/injection, turn steering and abort; role-tailored UI controls.
+- [ ] **Human-approval gate**: guest-triggered write/costly tool calls wait for host/Editor approval (Pi Durable signals pattern) with explicit deny and timeout handling.
+- [ ] **Human-on-the-loop, not delegation**: teacher tools should support iterative pedagogical judgment (reviewing/adapting hints and interventions), not one-shot artifact generation. In a Türkiye RCT, a generic teacher AI tool reduced student motivation/confidence and lowered achievement for students of lower-performing teachers; usage was mostly minimal-iteration material generation (Sungu et al. 2026). Eedi tutors found message-by-message approval draining (2026), so design escalation/oversight rather than rubber-stamping.
+- [ ] **Motivation, confidence, and affect checks**: measure student motivation, confidence, and stress alongside accuracy when evaluating teacher/peer workflows. AI kept students persisting on hard math but at 19.2% stress vs 5.8% with a human tutor (Cambridge/BJET 2026); teacher AI exposure reduced motivation/confidence in Sungu et al. (2026).
+
+### 20D — Remote reach and async sharing
+- [ ] **Transport adapter**: keep loopback-only by default; document/implement a TLS tunnel path for remote guests; evaluate Radius only as an optional adapter with no room logic inside it.
+- [ ] **Session snapshot share/remix**: async read-only export/import of a session snapshot (no live server) as a simpler sharing path; strips host paths/secrets.
+- [ ] **Classroom layer**: only after an explicit education-compliance gate (see [`Commercialization_Strategy.md`](Commercialization_Strategy.md)).
+- [ ] **Equity and subgroup evaluation**: pre-specify results by baseline attainment, gender, and access conditions. Sierra Leone and Nigeria programs favored higher-baseline students (IZA 2026); Eedi's Star Maths pattern favored girls while boys did not benefit. Guard against widening gaps and evaluate who is not reached.
+
+---
+
+## 5. Backlog — learning intelligence
+
+Long-standing items carried from Phase 11 Priority 5. They interlock with 17C/18B/18C; build the data layer once.
+
+- [ ] **4-Axis Mastery Scoring**: extend the memory DB from a single score to `memory / comprehension / structure / application` — the data-layer foundation for the evaluator and knowledge graph ([`Implementation_MasteryScoring4Axis.md`](../archive/Implementation_MasteryScoring4Axis.md)). Coordinate with 17C/18C.
+- [ ] **Mastery Evaluator Agent**: post-session LLM pass that scores concepts and writes back to memory; upgrades `wrapup.rs` into an intelligent study log ([`Implementation_MasteryEvaluator.md`](../archive/Implementation_MasteryEvaluator.md)). This is 17C's "post-session evaluation".
+- [ ] **Feynman Mode**: the AI plays a curious non-expert while the student teaches; multi-turn, session-persisted, feeds comprehension scores ([`Implementation_FeynmanMode.md`](../archive/Implementation_FeynmanMode.md)).
+- [ ] **Spaced Repetition Flashcards**: AI-generated decks, SM-2 scheduling, 4-button self-rating, due-today queue, `/flashcards` ([`Implementation_SpacedRepetitionFlashcards.md`](../archive/Implementation_SpacedRepetitionFlashcards.md)). Adopt 18B's mistake-bank and cold-start rules.
+- [ ] **Knowledge Graph View**: force-directed concept map per project, nodes sized/coloured by mastery, typed edges from the evaluator, clickable 4-axis breakdown ([`Implementation_KnowledgeGraph.md`](../archive/Implementation_KnowledgeGraph.md)).
+
+## 6. Backlog — quality, memory, UX
+
+- [ ] **Math answer quality**: step verifier + mistake detector ([`Implementation_MathQualityTools.md`](../archive/Implementation_MathQualityTools.md)). Overlaps 17E — build one verifier.
+- [ ] **Learner Levels**: adapt tutoring depth elementary → postgrad ([`Implementation_LearnerLevels.md`](../archive/Implementation_LearnerLevels.md)). Overlaps 17C's adaptive scaffolding; see also [`Implementation_LearnerModelAdoption.md`](../Implementation_LearnerModelAdoption.md).
+- [ ] **Quiz Command**: wire `/quiz` onto existing primitives ([`Implementation_QuizSlashCommand.md`](../archive/Implementation_QuizSlashCommand.md)). Its results become 18B's evidence.
+- [ ] **Memory Hardening**: retrieval tiers (working/episodic/semantic), trust scoring, lineage ([`Implementation_AgentMemory_PhaseC_TieringTrust.md`](../archive/Implementation_AgentMemory_PhaseC_TieringTrust.md)).
+- [ ] **Memory Sanitization**: write-side injection/exfiltration policy ([`Implementation_AgentMemory_PhaseD_SafetySanitization.md`](../archive/Implementation_AgentMemory_PhaseD_SafetySanitization.md)). Retrieval-side isolation shipped as security item 7; confirm what remains before starting.
+- [ ] **Provider settings are not sent**: `max_tokens` / `temperature` are editable in Settings but never reach the provider — recorded in [`OpenWebUI_Adoption_Review.md`](OpenWebUI_Adoption_Review.md). Small, user-visible; candidate to pull forward.
+- [ ] **Open WebUI adoption candidates**: cache-stable prompt assembly, non-destructive input queue during streaming, provider-aware reasoning replay, model-managed memory tools, session content search, task-model titles, MCP generalisation, tool-output trust framing, Mermaid rendering (stretch). Evidence: [`OpenWebUI_Adoption_Review.md`](OpenWebUI_Adoption_Review.md).
+- [x] **Textbook catalog expansion**: Abakcus list mined 2026-11-19 — 81 entries added (61 → 142), 20 dropped with reasons, 23 already present. Source queue and outcome in [`Textbook_Catalog_Backlog.md`](Textbook_Catalog_Backlog.md).
+
+## 7. Structural & performance
+
+- [ ] **Finish the Rust service-layer migration**: remove or consolidate the legacy flat modules that coexist with `services/` (session logic duplicated; several services are thin wrappers; three legacy modules are dead). Plan: [`Implementation_ServiceLayerCompletion.md`](../Implementation_ServiceLayerCompletion.md). Steps 1–3 and 5 are also 19H.
+- [ ] **Book tab PDF streaming**: replace the whole-file base64 round-trip (`read_project_textbook` → `atob` → Blob) with a `book://` scheme supporting HTTP Range, so pdf.js fetches only the xref + requested page. Removes the multi-second first-visit delay on 1000+ page books and is stricter than the current path scope (project-id URL, `PathScope::guard` per request). macOS first ([`Implementation_BookTab_PdfStreaming.md`](../archive/Implementation_BookTab_PdfStreaming.md)).
+- [ ] **Code-generated `invoke_handler!` surface**: Specta supports this; ts-rs does not. Worth considering if the command surface grows (related: 19I).
+- [ ] **Store/library revisit**: Zustand replacement is not planned; revisit only if evidence shows problems beyond state shape.
+- [x] **UI extension registry (2026-12-24)**: Pi Roam-style component tokens, slots, plugin scopes, and contracts on the existing React/Tauri stack (`src/lib/uiRegistry.ts`, `src/ui/contracts.ts`, `src/ui/bootstrap.ts`, `TokenOutlet`/`SlotOutlet`). Plugins (`mathmate.core` plus drop-in `src/ui/contributions/*.tsx` default exports) can override tokens or add entries with scoped disposal; settings tabs, chat toolbar actions, context panel sections, chat message bubbles and composer (controls/footer/above slots), sidebar header/nav, and the answer footer render through extensions. Settings → Plugins lists plugins with status and toggles (dispose/reactivate, persisted), with error surfacing and retry. All persisted UI state (theme, plugin toggles, migration banner, book positions, font size) lives in `~/.mathmate/config.json`, not localStorage. Basis for the v3 UI discussion; no runtime/dependency change. See [[2026-12-24]].
+
+## 8. Stretch & deferred
+
+- [ ] **Lean formal verification** *(stretch)*: informal proof → Lean 4 via DeepSeek-Prover or similar → type-check locally, so no false positives. Prerequisites: affordable translation model, local Lean 4 subprocess, user education ([`Implementation_CompetitiveMath_Phase4_ProofCritique.md`](../archive/Implementation_CompetitiveMath_Phase4_ProofCritique.md)).
+- 💤 **OS keychain for API keys**: move provider keys out of plaintext `~/.mathmate/models.json` into macOS Keychain / libsecret / Windows DPAPI ([`Implementation_Security_KeychainKeyStorage.md`](../archive/Implementation_Security_KeychainKeyStorage.md)). Deferred; today's mitigation is documented in [`SECURITY.md`](../SECURITY.md).
+- 💤 **MathMate as an MCP server**: expose the app to external tools. Deferred until the ecosystem settles.
+- 💤 **Classroom / collaboration**: multi-user teaching sessions — scoped as the proposed [Phase 20](#4-proposed--phase-20-shared-multiplayer-sessions-not-approved) review ([`PiRoam_Adoption_Review.md`](PiRoam_Adoption_Review.md)); not approved.
+- 💤 **Commercialisation**: [`Commercialization_Strategy.md`](Commercialization_Strategy.md). Strategy only, no engineering queue.
+
+## 9. Shipped
+
+Compressed history. Each phase links to its implementation doc; do not re-expand here. A caveat means a shipped feature has a defect tracked in §1.
+
+| Phase | Shipped scope | Evidence | Caveat |
+|---|---|---|---|
+| 1–9 | Prototype → model integration → vault → widgets → intent compiler, tracer, 3D surfaces | historical; no docs retained | — |
+| 10 | Tauri migration (React + Rust + Vite), native menu, DOM streaming | historical | — |
+| 11 P0 | Security & trust: no `eval` on model output, path scopes, CSP, sanitizer URL allowlist, memory→prompt isolation, study-log containment | [`NoEvalOnModelOutput`](../archive/Implementation_Security_NoEvalOnModelOutput.md), [`PathScopeGuard`](../archive/Implementation_Security_PathScopeGuard.md), [`ContentSecurityPolicy`](../archive/Implementation_Security_ContentSecurityPolicy.md), [`SanitizerHardening`](../archive/Implementation_Security_SanitizerHardening.md), [`MemoryPromptIsolation`](../archive/Implementation_Security_MemoryPromptIsolation.md), [`StudyLogPathContainment`](../archive/Implementation_Security_StudyLogPathContainment.md) | keychain deferred (§8); `book://` streaming open (§7) |
+| 11 P1 | Session Manager: browse, search, bulk-manage sessions across projects | [`SessionManager`](../archive/Implementation_SessionManager.md) | — |
+| 11 P4 | PDF import (TOC + vault study notes), in-app Book tab with region capture, free textbook catalog, full-text search + `search_textbook` | [`PDFViewerTab`](../archive/Implementation_PDFViewerTab.md), [`FreeTextbooks`](../archive/Implementation_FreeTextbooks.md), [`TextbookContentIntegration`](../archive/Implementation_TextbookContentIntegration.md), [`VaultSearchRetrieval`](../archive/Implementation_VaultSearchRetrieval.md) | → 19A, 19B |
+| 12 | Segment timeline: canonical schema, legacy adapters, OpenAI tool protocol, fragmented delta assembly, bounded rounds/timeouts, visible thinking, process block, tool formatting | [`Timeline_TimelineDataModel`](../archive/Implementation_Timeline_TimelineDataModel.md), [`ToolRegistryExecution`](../archive/Implementation_Timeline_ToolRegistryExecution.md), [`RenderingUI`](../archive/Implementation_Timeline_RenderingUI.md), [`ChatView_ProcessBlock`](../archive/Implementation_ChatView_ProcessBlock.md), [`ChatView_ToolFormat`](../archive/Implementation_ChatView_ToolFormat.md) | → 19D |
+| 13 | Synapse MCP: stdio JSON-RPC client, vault UI on `note_*`, related notes, citation chips, quick save | [`SynapseIntegration`](../archive/Implementation_SynapseIntegration.md), [`Phase1`](../archive/Implementation_Synapse_Phase1_McpSubprocess.md), [`Phase2`](../archive/Implementation_Synapse_Phase2_VaultUI.md), [`Phase3`](../archive/Implementation_Synapse_Phase3_ContextIntegration.md) | — |
+| 14 | Typed API client, service layer, unified `AppError`, turn orchestrator, vault backend, CSS modules, TS↔Rust codegen | [`ArchitecturalHardening`](../archive/Implementation_Phase14_ArchitecturalHardening.md), [`14B`](../archive/Implementation_Phase14B_StreamTurnOrchestrator.md), [`14E`](../archive/Implementation_Phase14E_UnifiedErrorModel.md), [`14H`](../archive/Implementation_Phase14H_TsRustTypeAlignment.md) | legacy modules remain → §7 |
+| 15 | Component decomposition, discriminated-union stream state, Anthropic wire protocol, orchestrator E2E suite, multi-vault | [`15A`](../archive/Implementation_Phase15A_ComponentDecomposition.md), [`15B`](../archive/Implementation_Phase15B_DiscriminatedUnionStreamState.md), [`15C`](../archive/Implementation_Phase15C_AnthropicWireProtocol.md), [`15D`](../archive/Implementation_Phase15D_TurnOrchestratorE2ETests.md), [`15E`](../archive/Implementation_Phase15E_MultiVaultSupport.md) | 15C → 19E; 15E → 19C; 15F → 19I |
+| 16 | Competitive math: olympiad coach + hint ladder + `/problem`, problem bank + practice flow, 10 Evan Chen catalog entries, `/critique` proof panel | [`Phase1`](../archive/Implementation_CompetitiveMath_Phase1_HintLadder.md), [`Phase2`](../archive/Implementation_CompetitiveMath_Phase2_ProblemBank.md), [`Phase3`](../archive/Implementation_CompetitiveMath_Phase3_Catalog.md), [`Phase4`](../archive/Implementation_CompetitiveMath_Phase4_ProofCritique.md) | 16A → 19D |
+| 17A | Pedagogical guardrails in the default system prompt | — (see §2) | — |
+
+---
+
+## Appendix — where things live
+
+| Topic | File |
+|---|---|
+| Contributor rules, build/test commands | [`AGENTS.md`](../../../AGENTS.md) |
+| Human contributor guide | [`CONTRIBUTING.md`](../../../CONTRIBUTING.md) |
+| Component diagram, turn walkthrough, rough edges | [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md) |
+| Threat model, CSP | [`SECURITY.md`](../SECURITY.md) |
+| Changelog | [`CHANGELOG.md`](../CHANGELOG.md) |
+| Dev logs | [`03_Dev_Logs/`](../03_Dev_Logs/) |
+| Design specs | [`01_Design_Specs/`](../01_Design_Specs/) |
+| Reading desk v3 — design review and Paper MCP brief (design only) | [Reading desk handoff](../01_Design_Specs/Reading_Desk_Paper_Handoff.md) |
+| Reading desk v3 — implementation (top nav, Desk, Notes/vaults, Library/Open textbooks, Reader rails, Threads, Practice, Settings, Memories) | [Dev log 2026-12-24](../03_Dev_Logs/2026-12-24.md) |
+| Packaging & desktop install — justfile, user install launcher/icons, Tauri bundles | [Dev log 2026-12-24](../03_Dev_Logs/2026-12-24.md) |
+| Architecture decision records | [`adr/`](../adr/README.md) |
+| Adoption reviews | [`DeepTutor`](DeepTutor_Adoption_Review.md), [`OpenWebUI`](OpenWebUI_Adoption_Review.md), [`Pi Roam`](PiRoam_Adoption_Review.md) |
+| Archived implementation plans | [`archive/`](../archive/README.md) |
