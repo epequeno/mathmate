@@ -1,4 +1,4 @@
-import { useRef, useState, useCallback, useEffect } from "react";
+import { useRef, useCallback } from "react";
 
 export interface SelectionRect {
   left: number;
@@ -10,27 +10,17 @@ export interface SelectionRect {
 interface UsePdfRegionSelectOptions {
   /** Reference to the PDF canvas element */
   canvasRef: React.RefObject<HTMLCanvasElement | null>;
-  /** Whether selection is disabled while page renders */
+  /** Whether capture is disabled while the page renders */
   disabled: boolean;
   /** Called with the captured image data as base64 (without prefix) */
   onCapture: (base64: string, mime: string) => void;
 }
 
 interface UsePdfRegionSelectReturn {
-  /** Reference for the transparent overlay aligned to the PDF canvas */
+  /** Reference for the overlay aligned to the PDF canvas */
   overlayRef: React.RefObject<HTMLDivElement | null>;
-  /** Whether the user is currently dragging a selection */
-  dragging: boolean;
-  /** Current selection rectangle in CSS coordinates (during drag) */
-  selectionRect: SelectionRect | null;
   /** Capture an overlay-local rectangle from the PDF canvas */
   captureSelection: (rect: SelectionRect) => void;
-  /** Handlers to spread onto the selection overlay element */
-  overlayHandlers: {
-    onPointerDown: (e: React.PointerEvent) => void;
-    onPointerMove: (e: React.PointerEvent) => void;
-    onPointerUp: (e: React.PointerEvent) => void;
-  };
 }
 
 const MIN_SELECTION_SIZE_PX = 20;
@@ -38,41 +28,20 @@ const MAX_LONGEST_SIDE = 2048;
 const MAX_ENCODED_BYTES = 6_000_000; // ~6 MB
 
 /**
- * Manages drag-to-select region capture on a PDF canvas.
+ * Captures a rectangle of the rendered PDF canvas as a PNG for chat.
  *
- * Handles:
- * - Pointer event state machine (idle → dragging → captured/error)
- * - CSS-to-canvas coordinate mapping with HiDPI scaling
- * - Size caps and downscaling
- * - Escape-key cancellation
+ * Region capture is triggered from the explicit Capture Region overlay
+ * (`captureSelection`); drag gestures on the page belong to the text layer.
+ * Handles CSS-to-canvas coordinate mapping with HiDPI scaling, plus size
+ * caps and downscaling.
  */
 export function usePdfRegionSelect({
   canvasRef,
   disabled,
   onCapture,
 }: UsePdfRegionSelectOptions): UsePdfRegionSelectReturn {
-  const [dragging, setDragging] = useState(false);
-  const [selectionRect, setSelectionRect] = useState<SelectionRect | null>(null);
-  const dragStart = useRef<{ x: number; y: number } | null>(null);
   const overlayRef = useRef<HTMLDivElement | null>(null);
   const capturingRef = useRef(false);
-
-  // ── Escape key cancels selection ──
-
-  useEffect(() => {
-    if (!dragging) return;
-
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setDragging(false);
-        setSelectionRect(null);
-        dragStart.current = null;
-      }
-    };
-
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [dragging]);
 
   const captureRegion = useCallback(
     (rect: SelectionRect) => {
@@ -136,11 +105,13 @@ export function usePdfRegionSelect({
       outCanvas.toBlob(
         (blob) => {
           if (!blob) {
+            capturingRef.current = false;
             return;
           }
 
           // Check encoded size
           if (blob.size > MAX_ENCODED_BYTES) {
+            capturingRef.current = false;
             return;
           }
 
@@ -169,7 +140,7 @@ export function usePdfRegionSelect({
   const captureSelection = useCallback(
     (rect: SelectionRect) => {
       const overlay = overlayRef.current;
-      if (!overlay || capturingRef.current) return;
+      if (!overlay || capturingRef.current || disabled) return;
 
       const overlayRect = overlay.getBoundingClientRect();
       if (rect.width < MIN_SELECTION_SIZE_PX || rect.height < MIN_SELECTION_SIZE_PX) return;
@@ -182,105 +153,8 @@ export function usePdfRegionSelect({
         height: rect.height,
       });
     },
-    [captureRegion],
+    [captureRegion, disabled],
   );
 
-  // ── Pointer handlers ──
-
-  const onPointerDown = useCallback(
-    (e: React.PointerEvent) => {
-      if (disabled || capturingRef.current) return;
-
-      // Only primary button
-      if (e.button !== 0) return;
-
-      const overlay = overlayRef.current;
-      if (!overlay) return;
-
-      const overlayRect = overlay.getBoundingClientRect();
-      dragStart.current = {
-        x: e.clientX - overlayRect.left,
-        y: e.clientY - overlayRect.top,
-      };
-      setDragging(true);
-      setSelectionRect({
-        left: dragStart.current.x,
-        top: dragStart.current.y,
-        width: 0,
-        height: 0,
-      });
-
-      // Capture pointer for reliable tracking
-      overlay.setPointerCapture(e.pointerId);
-    },
-    [disabled],
-  );
-
-  const onPointerMove = useCallback(
-    (e: React.PointerEvent) => {
-      if (!dragging || !dragStart.current) return;
-
-      const overlay = overlayRef.current;
-      if (!overlay) return;
-
-      const overlayRect = overlay.getBoundingClientRect();
-      const cx = e.clientX - overlayRect.left;
-      const cy = e.clientY - overlayRect.top;
-
-      const left = Math.min(dragStart.current.x, cx);
-      const top = Math.min(dragStart.current.y, cy);
-      const width = Math.abs(cx - dragStart.current.x);
-      const height = Math.abs(cy - dragStart.current.y);
-
-      setSelectionRect({ left, top, width, height });
-    },
-    [dragging],
-  );
-
-  const onPointerUp = useCallback(
-    (e: React.PointerEvent) => {
-      if (!dragging || !dragStart.current) return;
-
-      setDragging(false);
-
-      const overlay = overlayRef.current;
-      if (!overlay) return;
-
-      const overlayRect = overlay.getBoundingClientRect();
-      const cx = e.clientX - overlayRect.left;
-      const cy = e.clientY - overlayRect.top;
-
-      const left = Math.min(dragStart.current.x, cx);
-      const top = Math.min(dragStart.current.y, cy);
-      const width = Math.abs(cx - dragStart.current.x);
-      const height = Math.abs(cy - dragStart.current.y);
-
-      dragStart.current = null;
-      setSelectionRect(null);
-
-      // Ignore micro-drags
-      if (width < MIN_SELECTION_SIZE_PX || height < MIN_SELECTION_SIZE_PX) return;
-
-      capturingRef.current = true;
-      captureRegion({
-        left: left + overlayRect.left,
-        top: top + overlayRect.top,
-        width,
-        height,
-      });
-    },
-    [dragging, captureRegion],
-  );
-
-  return {
-    overlayRef,
-    dragging,
-    selectionRect,
-    captureSelection,
-    overlayHandlers: {
-      onPointerDown,
-      onPointerMove,
-      onPointerUp,
-    },
-  };
+  return { overlayRef, captureSelection };
 }

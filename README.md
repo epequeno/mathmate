@@ -29,7 +29,7 @@ The chat is set to the Socratic tutor style: it works part (a) of the exercise a
 - **Obsidian-style vaults** — link one or more note vaults; the agent reads your notes for context-aware tutoring
 - **Tool-calling agent** — multi-round tool loops (capped at 3 rounds) with path-scoped filesystem access
 - **Interactive visualizations** — intent compiler (natural language → widget spec), annotation/tracer system, 3D surface primitives via Plotly
-- **PDF viewer & textbook library** — in-app PDF reading with region selection; a built-in catalog of free, open-access math textbooks
+- **PDF viewer & textbook library** — in-app PDF reading with selectable text, quote-to-chat, and region capture; a built-in catalog of free, open-access math textbooks
 - **Persistent memory** — SQLite-backed memory store with injection-safe retrieval and prompt isolation
 - **Native macOS integration** — native menu, window, and keyboard shortcut support via Tauri
 

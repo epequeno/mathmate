@@ -164,6 +164,21 @@ export default function BookPage() {
     }
   }, [activeVault, noteBusy, createNote, pageState.page, bookTitle, loadNotes]);
 
+  const handleQuote = useCallback(
+    (text: string, pageNumber: number) => {
+      const quoted = text
+        .split(/\r?\n/)
+        .map((line) => `> ${line}`)
+        .join("\n");
+      const source = currentProject?.name ?? "Textbook";
+      const block = `${quoted}\n> — ${source}, p. ${pageNumber}`;
+      const current = useChatStore.getState().inputText;
+      useChatStore.getState().setInputText(current ? `${current}\n\n${block}` : block);
+      navigate("/chat");
+    },
+    [currentProject?.name, navigate],
+  );
+
   const notesRail = (
     <>
       <div className="rail-header">
@@ -396,6 +411,7 @@ export default function BookPage() {
       notesRail={notesRail}
       tutorRail={tutorRail}
       onPageChange={(page, total) => setPageState({ page, total })}
+      onQuote={handleQuote}
     />
   );
 }
